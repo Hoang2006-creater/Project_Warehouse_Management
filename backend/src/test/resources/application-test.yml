@@ -1,0 +1,33 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:so_quay_test;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+app:
+  jwt:
+    secret: TestOnlyJwtSecretKeyAtLeast64CharactersLongForHS256SigningVerification1234
+    access-expiration-ms: 900000
+    refresh-expiration-ms: 604800000
+  cookie:
+    name: so_quay_refresh_token
+    path: /api/v1/auth
+    secure: false
+    same-site: Lax
+  cors:
+    allowed-origins:
+      - http://localhost:5173
+      - http://localhost:3002
+  rate-limit:
+    login-max-attempts: 5
+    login-window-minutes: 15

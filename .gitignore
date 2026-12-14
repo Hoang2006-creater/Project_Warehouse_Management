@@ -1,0 +1,38 @@
+# Environment files
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+frontend/.env.local
+
+# Gradle & Java (Backend)
+backend/.gradle/
+backend/build/
+backend/out/
+*.class
+*.log
+*.jar
+!backend/gradle/wrapper/gradle-wrapper.jar
+
+# Node & Vite (Frontend)
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/coverage/
+frontend/.vite/
+npm-debug.log*
+
+# IDEs & Editors
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
