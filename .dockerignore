@@ -1,14 +1,47 @@
+# Git & VCS
 .git
 .gitignore
+.gitattributes
+
+# Environment & secrets
 .env
 .env.*
 !.env.example
+**/.env
+**/.env.*
+
+# Documentation
 README.md
+**/README.md
 docs/
+
+# Database non-migration assets & backups
+database/backups/
+database/diagrams/
+database/queries/
+database/seeds/
+*.sql.gz
+*.dump
+
+# Frontend (built separately with context ./frontend)
+frontend/
+
+# Build outputs & caches
 **/node_modules
 **/dist
+**/dist-ssr
+**/coverage
+**/.vite
 **/build
+**/bin
+**/out
 **/.gradle
+
+# IDEs, OS & logs
 .idea
 .vscode
+*.iml
 *.log
+.DS_Store
+Thumbs.db
+desktop.ini

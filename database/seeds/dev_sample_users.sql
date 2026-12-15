@@ -1,0 +1,55 @@
+-- =====================================================================
+-- Sổ Quầy - Smart Inventory Management
+-- Development Sample Seed Template (MANUAL EXECUTION ONLY)
+-- =====================================================================
+-- LƯU Ý BẢO MẬT:
+-- 1. File này KHÔNG được Flyway hay docker-entrypoint-initdb.d tự động chạy.
+-- 2. TUYỆT ĐỐI KHÔNG ghi mật khẩu thật, thông tin đăng nhập thật,
+--    hay dữ liệu người dùng thật vào file SQL này.
+-- 3. Khuyến nghị tạo tài khoản phát triển qua API POST /api/v1/auth/register
+--    để đảm bảo password được hash bằng BCrypt đúng cấu hình Spring Security.
+-- 4. Nếu cần chèn dữ liệu mẫu thủ công vào môi trường dev, hãy thay
+--    '<REPLACE_WITH_BCRYPT_HASH>' bằng chuỗi BCrypt tự sinh cục bộ
+--    (ví dụ: $2a$10$...) trước khi chạy trên MySQL Workbench / CLI,
+--    và KHÔNG commit lại chuỗi hash/thông tin thật lên Git.
+-- =====================================================================
+
+USE so_quay;
+
+-- Ví dụ tài khoản chủ cửa hàng (OWNER) dùng cho môi trường dev (placeholder)
+-- INSERT IGNORE INTO users (
+--     full_name,
+--     email,
+--     phone,
+--     password_hash,
+--     avatar_url,
+--     role,
+--     status
+-- ) VALUES (
+--     'Chủ Quầy Demo',
+--     'owner.demo@example.com',
+--     '0900000001',
+--     '<REPLACE_WITH_BCRYPT_HASH>',
+--     NULL,
+--     'OWNER',
+--     'ACTIVE'
+-- );
+
+-- Ví dụ tài khoản quản trị hệ thống (SYSTEM_ADMIN) dùng cho môi trường dev (placeholder)
+-- INSERT IGNORE INTO users (
+--     full_name,
+--     email,
+--     phone,
+--     password_hash,
+--     avatar_url,
+--     role,
+--     status
+-- ) VALUES (
+--     'Quản Trị Viên Demo',
+--     'admin.demo@example.com',
+--     '0900000002',
+--     '<REPLACE_WITH_BCRYPT_HASH>',
+--     NULL,
+--     'SYSTEM_ADMIN',
+--     'ACTIVE'
+-- );

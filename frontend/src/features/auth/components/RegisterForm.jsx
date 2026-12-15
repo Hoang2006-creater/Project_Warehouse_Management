@@ -8,12 +8,12 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { GoogleIcon } from '@/components/common/GoogleIcon';
 import { PasswordStrengthMeter } from '@/components/common/PasswordStrengthMeter';
 import { AUTH_ROUTES } from '@/utils/constants';
 import { parseApiError } from '@/utils/errorUtils';
 import { useRegisterMutation } from '../hooks/useAuth';
 import { registerSchema } from '../schemas/authSchema';
+import { GoogleLoginButton } from './GoogleLoginButton';
 
 export function RegisterForm() {
   const navigate = useNavigate();
@@ -120,10 +120,14 @@ export function RegisterForm() {
       {/* Registration Form */}
       <form className="space-y-4" noValidate onSubmit={handleSubmit(onSubmit)}>
         {/* Row 1: 2 Columns (Full Name & Optional Phone) matching Stitch NH1-02 */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
           <div>
-            <Label className="mb-1.5" htmlFor="register-fullname">
-              Họ và tên <span className="text-error">*</span>
+            <Label
+              className="mb-1.5 flex min-h-5 items-baseline gap-1 whitespace-nowrap"
+              htmlFor="register-fullname"
+            >
+              <span>Họ và tên</span>
+              <span className="text-error">*</span>
             </Label>
             <Input
               id="register-fullname"
@@ -143,8 +147,12 @@ export function RegisterForm() {
           </div>
 
           <div>
-            <Label className="mb-1.5" htmlFor="register-phone">
-              Số điện thoại <span className="font-normal text-outline">(không bắt buộc)</span>
+            <Label
+              className="mb-1.5 flex min-h-5 items-baseline gap-1 whitespace-nowrap"
+              htmlFor="register-phone"
+            >
+              <span>Số điện thoại</span>
+              <span className="text-xs font-normal text-outline">(không bắt buộc)</span>
             </Label>
             <Input
               id="register-phone"
@@ -329,21 +337,13 @@ export function RegisterForm() {
         <div className="flex-grow border-t border-outline-variant/60" />
       </div>
 
-      {/* Google OAuth Button (Preserved from Stitch, marked coming soon) */}
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => toast.info('Đăng ký với Google chưa khả dụng trong giai đoạn hiện tại.')}
-        className="h-12 w-full justify-between px-4 lg:h-10"
-      >
-        <span className="flex items-center gap-2.5">
-          <GoogleIcon />
-          <span>Đăng ký với Google</span>
-        </span>
-        <span className="rounded-full bg-surface-container-low px-2 py-0.5 text-[11px] font-medium text-outline">
-          Sắp ra mắt
-        </span>
-      </Button>
+      {/* Google Identity Services Button (Preserved from Stitch layout) */}
+      <GoogleLoginButton
+        mode="register"
+        redirectTo={AUTH_ROUTES.DASHBOARD}
+        disabled={isSubmitting}
+        onError={setApiError}
+      />
 
       {/* Footer Link */}
       <p className="mt-6 text-center text-body-md text-on-surface-variant">

@@ -1,12 +1,17 @@
 package com.soquay.modules.auth.controller;
 
 import com.soquay.common.dto.ApiResponse;
+import com.soquay.common.util.TokenHashUtil;
 import com.soquay.config.AppProperties;
+import com.soquay.modules.auth.dto.request.GoogleLinkRequest;
+import com.soquay.modules.auth.dto.request.GoogleLoginRequest;
 import com.soquay.modules.auth.dto.request.LoginRequest;
 import com.soquay.modules.auth.dto.request.RegisterRequest;
 import com.soquay.modules.auth.dto.response.AuthResponse;
+import com.soquay.modules.auth.dto.response.GoogleNonceResponse;
 import com.soquay.modules.auth.service.AuthResult;
 import com.soquay.modules.auth.service.AuthService;
+import com.soquay.modules.auth.service.GoogleAuthService;
 import com.soquay.modules.user.dto.UserResponse;
 import com.soquay.security.UserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,6 +40,7 @@ import java.time.Duration;
 public class AuthController {
 
     private final AuthService authService;
+    private final GoogleAuthService googleAuthService;
     private final AppProperties appProperties;
 
     @Operation(summary = "Đăng ký tài khoản chủ cửa hàng mới")
@@ -58,6 +64,49 @@ public class AuthController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie.toString())
                 .body(ApiResponse.ok("Đăng nhập thành công", result.response()));
+    }
+
+    @Operation(summary = "Tạo nonce dùng một lần cho luồng đăng nhập Google Identity Services")
+    @GetMapping("/google/nonce")
+    public ResponseEntity<ApiResponse<GoogleNonceResponse>> googleNonce() {
+        String rawNonce = googleAuthService.issueNonce();
+        long expiresIn = appProperties.getGoogle().getNonceExpirationSeconds();
+        ResponseCookie nonceCookie = buildGoogleNonceCookie(TokenHashUtil.sha256Hex(rawNonce), expiresIn);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, nonceCookie.toString())
+                .body(ApiResponse.ok("Khởi tạo phiên xác thực Google thành công", new GoogleNonceResponse(rawNonce, expiresIn)));
+    }
+
+    @Operation(summary = "Đăng nhập hoặc đăng ký bằng Google Identity Services (ID Token)")
+    @PostMapping("/google")
+    public ResponseEntity<ApiResponse<AuthResponse>> googleLogin(
+            @Valid @RequestBody GoogleLoginRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        String nonceCookieHash = extractCookieValue(httpRequest, appProperties.getGoogle().getNonceCookieName());
+        AuthResult result = googleAuthService.authenticateWithGoogle(request.idToken(), nonceCookieHash);
+        ResponseCookie refreshCookie = buildRefreshCookie(result.refreshToken());
+        ResponseCookie clearNonceCookie = clearGoogleNonceCookie();
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
+                .header(HttpHeaders.SET_COOKIE, clearNonceCookie.toString())
+                .body(ApiResponse.ok("Đăng nhập bằng Google thành công", result.response()));
+    }
+
+    @Operation(summary = "Xác thực mật khẩu tài khoản hiện có để liên kết Google")
+    @PostMapping("/google/link")
+    public ResponseEntity<ApiResponse<AuthResponse>> googleLink(
+            @Valid @RequestBody GoogleLinkRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        AuthResult result = googleAuthService.linkGoogleAccount(request, resolveClientIp(httpRequest));
+        ResponseCookie refreshCookie = buildRefreshCookie(result.refreshToken());
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
+                .body(ApiResponse.ok("Liên kết và đăng nhập bằng Google thành công", result.response()));
     }
 
     @Operation(summary = "Làm mới Access Token bằng Refresh Token Cookie (có rotation)")
@@ -112,12 +161,35 @@ public class AuthController {
                 .build();
     }
 
+    private ResponseCookie buildGoogleNonceCookie(String nonceHash, long maxAgeSeconds) {
+        return ResponseCookie.from(appProperties.getGoogle().getNonceCookieName(), nonceHash)
+                .httpOnly(true)
+                .secure(appProperties.getCookie().isSecure())
+                .sameSite(appProperties.getCookie().getSameSite())
+                .path(appProperties.getCookie().getPath())
+                .maxAge(Duration.ofSeconds(maxAgeSeconds))
+                .build();
+    }
+
+    private ResponseCookie clearGoogleNonceCookie() {
+        return ResponseCookie.from(appProperties.getGoogle().getNonceCookieName(), "")
+                .httpOnly(true)
+                .secure(appProperties.getCookie().isSecure())
+                .sameSite(appProperties.getCookie().getSameSite())
+                .path(appProperties.getCookie().getPath())
+                .maxAge(Duration.ZERO)
+                .build();
+    }
+
     private String extractRefreshTokenCookie(HttpServletRequest request) {
+        return extractCookieValue(request, appProperties.getCookie().getName());
+    }
+
+    private String extractCookieValue(HttpServletRequest request, String cookieName) {
         Cookie[] cookies = request.getCookies();
         if (cookies == null) {
             return null;
         }
-        String cookieName = appProperties.getCookie().getName();
         for (Cookie cookie : cookies) {
             if (cookieName.equals(cookie.getName())) {
                 return cookie.getValue();

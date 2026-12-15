@@ -85,7 +85,9 @@ export function DashboardPage() {
     }
   };
 
-  if (!user) return null;
+  if (!user) {
+    return null;
+  }
 
   return (
     <DashboardLayout>

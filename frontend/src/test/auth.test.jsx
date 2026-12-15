@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { authApi } from '@/features/auth/api/authApi';
+import { __resetGoogleIdentityServiceForTests } from '@/features/auth/services/googleIdentityService';
 import { useAuthStore } from '@/features/auth/store/authStore';
 import { useSessionRestore } from '@/hooks/useSessionRestore';
 import { AppRouter } from '@/routes/AppRouter';
@@ -13,6 +14,9 @@ vi.mock('@/features/auth/api/authApi', () => ({
   authApi: {
     login: vi.fn(),
     register: vi.fn(),
+    getGoogleNonce: vi.fn(),
+    googleLogin: vi.fn(),
+    googleLink: vi.fn(),
     refresh: vi.fn(),
     logout: vi.fn(),
     me: vi.fn(),
@@ -53,11 +57,33 @@ function renderWithRouter(initialEntries, withSessionRestore = false) {
 describe('Sổ Quầy Authentication & Routing (JSX)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    __resetGoogleIdentityServiceForTests();
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'test-google-client-id.apps.googleusercontent.com');
+    vi.mocked(authApi.getGoogleNonce).mockResolvedValue({
+      success: true,
+      message: 'OK',
+      data: { nonce: 'test-one-time-nonce', expiresIn: 300 },
+    });
+    window.google = {
+      accounts: {
+        id: {
+          initialize: vi.fn(),
+          disableAutoSelect: vi.fn(),
+          renderButton: vi.fn((el) => {
+            if (el) {
+              el.innerHTML = '<button type="button">Tiếp tục với Google</button>';
+            }
+          }),
+        },
+      },
+    };
     useAuthStore.setState({
       accessToken: null,
       user: null,
       isAuthenticated: false,
       isAuthInitialized: true,
+      isLoggingOut: false,
+      sessionEpoch: 0,
     });
   });
 
@@ -251,5 +277,203 @@ describe('Sổ Quầy Authentication & Routing (JSX)', () => {
       expect(screen.getByText('hoang@example.com')).toBeInTheDocument();
     });
     expect(useAuthStore.getState().accessToken).toBe('restored-token');
+  });
+
+  it('initializes Google Identity Services with server nonce and navigates to Dashboard on Google login success', async () => {
+    vi.mocked(authApi.googleLogin).mockResolvedValueOnce({
+      success: true,
+      message: 'Đăng nhập bằng Google thành công',
+      data: {
+        accessToken: 'google-session-jwt',
+        tokenType: 'Bearer',
+        expiresIn: 900,
+        user: sampleUser,
+      },
+    });
+    vi.mocked(authApi.me).mockResolvedValue({
+      success: true,
+      message: 'OK',
+      data: sampleUser,
+    });
+
+    renderWithRouter(['/login']);
+
+    await waitFor(() => {
+      expect(window.google.accounts.id.initialize).toHaveBeenCalledWith(
+        expect.objectContaining({
+          client_id: 'test-google-client-id.apps.googleusercontent.com',
+          nonce: 'test-one-time-nonce',
+        })
+      );
+    });
+
+    const { callback } = window.google.accounts.id.initialize.mock.calls[0][0];
+    await act(async () => {
+      await callback({ credential: 'mock-google-id-token' });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('hoang@example.com')).toBeInTheDocument();
+    });
+    expect(useAuthStore.getState().accessToken).toBe('google-session-jwt');
+    expect(localStorage.getItem('googleIdToken')).toBeNull();
+  });
+
+  it('prompts for password verification when Google login hits GOOGLE_LINK_REQUIRED and completes linking', async () => {
+    const user = userEvent.setup();
+    const conflictError = new AxiosError(
+      'Conflict',
+      'ERR_BAD_REQUEST',
+      undefined,
+      undefined,
+      {
+        status: 409,
+        statusText: 'Conflict',
+        headers: new AxiosHeaders(),
+        config: { headers: new AxiosHeaders() },
+        data: {
+          success: false,
+          code: 'GOOGLE_LINK_REQUIRED',
+          message: 'Email này đã được đăng ký bằng mật khẩu.',
+          errors: {
+            linkToken: 'one-time-link-token',
+            email: 'hoang@example.com',
+          },
+        },
+      }
+    );
+
+    vi.mocked(authApi.googleLogin).mockRejectedValueOnce(conflictError);
+    vi.mocked(authApi.googleLink).mockResolvedValueOnce({
+      success: true,
+      message: 'Liên kết và đăng nhập bằng Google thành công',
+      data: {
+        accessToken: 'linked-jwt-token',
+        tokenType: 'Bearer',
+        expiresIn: 900,
+        user: sampleUser,
+      },
+    });
+    vi.mocked(authApi.me).mockResolvedValue({
+      success: true,
+      message: 'OK',
+      data: sampleUser,
+    });
+
+    renderWithRouter(['/login']);
+
+    await waitFor(() => {
+      expect(window.google.accounts.id.initialize).toHaveBeenCalled();
+    });
+
+    const { callback } = window.google.accounts.id.initialize.mock.calls[0][0];
+    await act(async () => {
+      await callback({ credential: 'mock-google-id-token-existing-email' });
+    });
+
+    expect(await screen.findByText('Xác thực để liên kết tài khoản Google')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Mật khẩu tài khoản hiện có'), 'ExistingPass123!');
+    await user.click(screen.getByRole('button', { name: /Xác nhận & Liên kết/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('hoang@example.com')).toBeInTheDocument();
+    });
+    expect(authApi.googleLink).toHaveBeenCalledWith({
+      linkToken: 'one-time-link-token',
+      password: 'ExistingPass123!',
+    });
+    expect(useAuthStore.getState().accessToken).toBe('linked-jwt-token');
+  });
+
+  it('calls google.accounts.id.initialize() only ONCE across 5 Login -> Register -> Login transitions', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(['/login']);
+
+    await waitFor(() => {
+      expect(window.google.accounts.id.initialize).toHaveBeenCalledTimes(1);
+    });
+
+    for (let i = 0; i < 5; i += 1) {
+      await user.click(screen.getByRole('link', { name: /Đăng ký miễn phí/i }));
+      expect(await screen.findByText('Tạo tài khoản Sổ Quầy')).toBeInTheDocument();
+      await user.click(screen.getByRole('link', { name: /^Đăng nhập$/i }));
+      expect(await screen.findByText('Đăng nhập vào Sổ Quầy')).toBeInTheDocument();
+    }
+
+    expect(window.google.accounts.id.initialize).toHaveBeenCalledTimes(1);
+    expect(authApi.getGoogleNonce).toHaveBeenCalledTimes(1);
+    expect(authApi.refresh).not.toHaveBeenCalled();
+    expect(window.google.accounts.id.renderButton.mock.calls.length).toBeGreaterThanOrEqual(11);
+  });
+
+  it('keeps Google SDK initialized once and avoids redundant /me or /refresh across 5 Login -> Dashboard -> Logout cycles', async () => {
+    const user = userEvent.setup();
+    vi.mocked(authApi.login).mockResolvedValue({
+      success: true,
+      message: 'Đăng nhập thành công',
+      data: {
+        accessToken: 'jwt-token',
+        tokenType: 'Bearer',
+        expiresIn: 900,
+        user: sampleUser,
+      },
+    });
+    vi.mocked(authApi.logout).mockResolvedValue({
+      success: true,
+      message: 'Đăng xuất thành công',
+    });
+
+    renderWithRouter(['/login']);
+
+    await waitFor(() => {
+      expect(window.google.accounts.id.initialize).toHaveBeenCalledTimes(1);
+    });
+
+    for (let i = 0; i < 5; i += 1) {
+      const emailInput = await screen.findByLabelText('Email');
+      const passwordInput = screen.getByLabelText('Mật khẩu');
+      await user.clear(emailInput);
+      await user.type(emailInput, 'hoang@example.com');
+      await user.clear(passwordInput);
+      await user.type(passwordInput, 'ExamplePassword123!');
+      await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+
+      expect(await screen.findByText('hoang@example.com')).toBeInTheDocument();
+
+      const logoutButtons = screen.getAllByRole('button', { name: /Đăng xuất/i });
+      await user.click(logoutButtons[0]);
+
+      expect(await screen.findByText('Đăng nhập vào Sổ Quầy')).toBeInTheDocument();
+    }
+
+    expect(window.google.accounts.id.initialize).toHaveBeenCalledTimes(1);
+    expect(window.google.accounts.id.disableAutoSelect).toHaveBeenCalledTimes(5);
+    expect(authApi.me).not.toHaveBeenCalled();
+    expect(authApi.refresh).not.toHaveBeenCalled();
+  }, 15_000);
+
+  it('shows non-blocking skeleton while Google SDK loads and allows retry when loading fails', async () => {
+    const user = userEvent.setup();
+    vi.mocked(authApi.getGoogleNonce)
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockResolvedValueOnce({
+        success: true,
+        message: 'OK',
+        data: { nonce: 'recovered-nonce', expiresIn: 300 },
+      });
+
+    renderWithRouter(['/login']);
+
+    // Email & password form is immediately usable even while Google fails/loads
+    expect(screen.getByLabelText('Email')).toBeEnabled();
+    expect(screen.getByLabelText('Mật khẩu')).toBeEnabled();
+
+    const retryBtn = await screen.findByRole('button', { name: /Thử lại/i });
+    await user.click(retryBtn);
+
+    await waitFor(() => {
+      expect(window.google.accounts.id.initialize).toHaveBeenCalledTimes(1);
+    });
   });
 });

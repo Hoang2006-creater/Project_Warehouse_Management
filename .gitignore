@@ -9,11 +9,18 @@ frontend/.env.local
 # Gradle & Java (Backend)
 backend/.gradle/
 backend/build/
+backend/bin/
 backend/out/
 *.class
 *.log
 *.jar
 !backend/gradle/wrapper/gradle-wrapper.jar
+
+# Database backups & dumps (keep empty folder tracked via .gitkeep)
+database/backups/*
+!database/backups/.gitkeep
+*.sql.gz
+*.dump
 
 # Node & Vite (Frontend)
 frontend/node_modules/

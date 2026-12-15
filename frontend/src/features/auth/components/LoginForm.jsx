@@ -2,17 +2,17 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail, Smartphone } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { GoogleIcon } from '@/components/common/GoogleIcon';
 import { AUTH_ROUTES, SUPPORT_HOTLINE } from '@/utils/constants';
 import { parseApiError } from '@/utils/errorUtils';
 import { useLoginMutation } from '../hooks/useAuth';
 import { loginSchema } from '../schemas/authSchema';
+import { GoogleLoginButton } from './GoogleLoginButton';
 
 export function LoginForm() {
   const navigate = useNavigate();
@@ -214,39 +214,16 @@ export function LoginForm() {
         </div>
       </div>
 
-      {/* Quick Auth Buttons (Preserved from Stitch layout, marked unavailable in Phase 1) */}
+      {/* Quick Auth Buttons (Preserved from Stitch layout) */}
       <div className="space-y-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="md"
-          onClick={() => handleUnavailableFeature('Đăng nhập bằng Google')}
-          className="h-12 w-full justify-between px-4 lg:h-[42px]"
-        >
-          <span className="flex items-center gap-2.5">
-            <GoogleIcon />
-            <span>Đăng nhập bằng Google</span>
-          </span>
-          <span className="rounded-full bg-surface-container-low px-2 py-0.5 text-[11px] font-medium text-outline">
-            Sắp ra mắt
-          </span>
-        </Button>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="md"
-          onClick={() => handleUnavailableFeature('Đăng nhập bằng mã OTP Zalo/SMS')}
-          className="h-12 w-full justify-between px-4 lg:h-[42px]"
-        >
-          <span className="flex items-center gap-2.5">
-            <Smartphone className="h-4 w-4 text-primary" />
-            <span>Đăng nhập bằng mã OTP Zalo/SMS</span>
-          </span>
-          <span className="rounded-full bg-surface-container-low px-2 py-0.5 text-[11px] font-medium text-outline">
-            Sắp ra mắt
-          </span>
-        </Button>
+        <GoogleLoginButton
+          mode="login"
+          redirectTo={
+            state?.from && state.from !== AUTH_ROUTES.LOGIN ? state.from : AUTH_ROUTES.DASHBOARD
+          }
+          disabled={isSubmitting}
+          onError={setApiError}
+        />
       </div>
 
       {/* Footer Prompt & Support */}

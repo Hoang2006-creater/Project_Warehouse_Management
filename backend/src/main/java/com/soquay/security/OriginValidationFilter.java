@@ -32,7 +32,9 @@ public class OriginValidationFilter extends OncePerRequestFilter {
 
     private static final Set<String> COOKIE_PROTECTED_PATHS = Set.of(
             "/api/v1/auth/refresh",
-            "/api/v1/auth/logout"
+            "/api/v1/auth/logout",
+            "/api/v1/auth/google",
+            "/api/v1/auth/google/link"
     );
 
     private final AppProperties appProperties;

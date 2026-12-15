@@ -2,13 +2,14 @@
 
 Hệ thống quản lý bán hàng, quản lý kho, tích hợp thanh toán QR ngân hàng (SePay) và phân tích kinh doanh bằng AI dành cho hộ kinh doanh nhỏ lẻ.
 
-> **Phạm vi hiện tại (Giai đoạn 1):** Base Project (Monorepo), Database MySQL 8 + Flyway, Backend Authentication (JWT + HttpOnly Refresh Token Rotation), Frontend ReactJS + JavaScript (JSX) theo thiết kế Google Stitch, Protected/Guest Routing, Dashboard tạm thời (Empty State) và Docker Compose.
+> **Phạm vi hiện tại (Giai đoạn 1):** Base Project (Monorepo tách riêng `backend/`, `frontend/`, `database/`), Database MySQL 8 + Flyway, Backend Authentication (JWT + HttpOnly Refresh Token Rotation), Frontend ReactJS + JavaScript (JSX) theo thiết kế Google Stitch, Protected/Guest Routing, Dashboard tạm thời (Empty State) và Docker Compose.
 
 ---
 
 ## 1. Công nghệ sử dụng
 
 - **Backend:** Java 21, Spring Boot 3.4.3, Gradle Wrapper 8.10.2, Spring Security, Spring Data JPA, Hibernate (`ddl-auto=validate`), MySQL 8, Flyway, JJWT, BCrypt, Jakarta Bean Validation, Lombok, MapStruct, Springdoc OpenAPI (Swagger), JUnit 5, Mockito.
+- **Database:** MySQL 8.0 (`utf8mb4_unicode_ci`), Flyway Migrations tập trung tại `database/migrations/`.
 - **Frontend:** ReactJS 18, JavaScript ES6+ (JSX), Vite 6, Tailwind CSS 3, Shadcn UI (JavaScript / Radix UI), React Router 7, Zustand, Axios, TanStack Query, React Hook Form, Zod, Lucide React, Sonner Toast, ESLint, Prettier, Vitest, React Testing Library.
 - **DevOps:** Docker (multi-stage build), Docker Compose, Nginx reverse proxy, Environment Variables.
 
@@ -17,10 +18,12 @@ Hệ thống quản lý bán hàng, quản lý kho, tích hợp thanh toán QR n
 ## 2. Kiến trúc hệ thống
 
 - **Backend:** Modular Monolith kết hợp Layered Architecture theo từng module nghiệp vụ (`com.soquay.modules.auth`, `com.soquay.modules.user`).
+- **Database:** Tách thành thư mục độc lập `database/` ngang hàng với `backend/` và `frontend/`. Gradle `processResources` tự động đóng gói `../database/migrations/` vào `classpath:db/migration` trong file JAR.
 - **Frontend:** Feature-based Architecture (`src/features/auth`, `src/features/dashboard`, `src/components/ui`, `src/services/axiosClient.js`).
 - Xem chi tiết tại:
   - [Kiến trúc hệ thống](docs/architecture.md)
-  - [Sơ đồ ERD Database](docs/database/erd.md)
+  - [Hướng dẫn Database & Flyway](database/README.md)
+  - [Sơ đồ ERD Database](database/diagrams/erd.md)
   - [Tài liệu API Authentication](docs/api/authentication.md)
   - [Design System (Google Stitch)](docs/design/design-system.md)
 
@@ -41,9 +44,9 @@ Hệ thống quản lý bán hàng, quản lý kho, tích hợp thanh toán QR n
 │   ├── src/main/resources/
 │   │   ├── application.yml
 │   │   ├── application-dev.yml
-│   │   ├── application-prod.yml
-│   │   └── db/migration/V1__create_auth_tables.sql
-│   └── Dockerfile
+│   │   └── application-prod.yml
+│   ├── build.gradle             # processResources đóng gói ../database/migrations -> classpath:db/migration
+│   └── Dockerfile               # Build từ root context để truy cập database/migrations/
 ├── frontend/                    # ReactJS + JavaScript (JSX) + Vite + Tailwind + Stitch UI
 │   ├── src/
 │   │   ├── components/          # ui/, common/, layout/
@@ -59,12 +62,19 @@ Hệ thống quản lý bán hàng, quản lý kho, tích hợp thanh toán QR n
 │   ├── components.json          # Shadcn UI (tsx: false)
 │   ├── nginx.conf
 │   └── Dockerfile
+├── database/                    # Quản lý tập trung Database MySQL 8 & Flyway
+│   ├── migrations/              # Flyway SQL migrations (V1__create_auth_tables.sql, ...)
+│   ├── seeds/                   # Dữ liệu mẫu phát triển (chạy thủ công)
+│   ├── queries/                 # Câu truy vấn SQL kiểm tra & bảo trì
+│   ├── diagrams/                # Sơ đồ ERD (erd.md)
+│   ├── backups/                 # Sao lưu cục bộ (được .gitignore, giữ thư mục bằng .gitkeep)
+│   └── README.md
 ├── docs/
 │   ├── api/authentication.md
-│   ├── database/erd.md
 │   ├── design/design-system.md
 │   └── architecture.md
 ├── docker-compose.yml
+├── .env                         # Cấu hình cục bộ (được .gitignore, không commit)
 ├── .env.example
 ├── .dockerignore
 ├── .gitignore
@@ -89,9 +99,7 @@ Copy-Item .env.example .env
 
 ---
 
-## 5. Hướng dẫn chạy dự án trên Windows
-
-### Cách A: Chạy toàn bộ bằng Docker Compose (Khuyến nghị)
+## 5. Hướng dẫn chạy toàn bộ dự án bằng Docker Compose (Khuyến nghị)
 
 ```powershell
 docker compose config --quiet
@@ -99,44 +107,73 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Sau khi 3 container (`soquay-mysql`, `soquay-backend`, `soquay-frontend`) đều ở trạng thái `healthy`/`running`:
+Sau khi 3 container (`soquay-mysql`, `soquay-backend`, `soquay-frontend`) đều ở trạng thái `healthy`:
 - **Frontend (Docker/Nginx):** http://localhost:3002
 - **Backend API:** http://localhost:8084
 - **Swagger UI:** http://localhost:8084/swagger-ui.html
-- **MySQL 8:** `localhost:3309` (database `so_quay`)
+- **MySQL 8:** `localhost:3309` (database `so_quay`, persistent volume `soquay_mysql_data`)
 
-Dừng hệ thống:
+Dừng hệ thống (giữ nguyên dữ liệu MySQL):
 ```powershell
 docker compose down
 ```
 
+> **An toàn dữ liệu:** Không chạy `docker compose down -v` vì sẽ xóa volume `soquay_mysql_data`.
+
 ---
 
-### Cách B: Chạy phát triển cục bộ (MySQL Docker + Backend + Frontend Vite)
+## 6. Hướng dẫn chạy Database độc lập & Kết nối MySQL Workbench
 
-#### 1. Khởi chạy MySQL 8
+### Chạy riêng MySQL 8
+```powershell
+docker compose up -d mysql
+docker compose ps mysql
+```
+
+### Kết nối MySQL Workbench
+- **Hostname:** `127.0.0.1`
+- **Port:** `3309` (hoặc giá trị `MYSQL_PORT` trong `.env`)
+- **Username:** `soquay_user` (theo `MYSQL_USER` trong `.env`)
+- **Password:** giá trị `MYSQL_PASSWORD` trong `.env`
+- **Default Schema:** `so_quay` (theo `MYSQL_DATABASE` trong `.env`)
+
+### Tạo migration mới
+1. Thêm file mới vào `database/migrations/` theo chuẩn `V<version>__<mo_ta>.sql` (ví dụ `V2__create_stores_tables.sql`).
+2. Không chỉnh sửa các file migration đã áp dụng để giữ nguyên Flyway checksum.
+3. Không mount `database/migrations/` vào `docker-entrypoint-initdb.d` — Flyway đảm nhiệm duy nhất việc chạy migration khi Backend khởi động.
+
+### Thêm dữ liệu mẫu
+- Sử dụng thư mục `database/seeds/` (ví dụ `database/seeds/dev_sample_users.sql`) để chạy thủ công trên môi trường phát triển.
+- Không ghi thông tin đăng nhập thật vào SQL; ưu tiên tạo tài khoản dev qua `POST /api/v1/auth/register`.
+- Xem hướng dẫn chi tiết tại [database/README.md](database/README.md).
+
+---
+
+## 7. Hướng dẫn chạy Backend & Frontend cục bộ (Local Dev)
+
+### 1. Khởi chạy MySQL 8
 ```powershell
 docker compose up -d mysql
 ```
 
-#### 2. Chạy Backend bằng IntelliJ IDEA
-1. Mở thư mục `backend/` trong IntelliJ IDEA (Gradle project).
-2. Chọn Project SDK là **Java 21** (ví dụ `ms-21.0.12.1`).
+### 2. Chạy Backend bằng IntelliJ IDEA
+1. Mở thư mục `backend/` trong IntelliJ IDEA (Gradle project, giữ cài đặt mặc định *Build and run using: Gradle*).
+2. Chọn Project SDK là **Java 21**.
 3. Trong **Run/Debug Configurations** của `SoQuayApplication`:
    - Đặt Active profile: `dev` (`-Dspring.profiles.active=dev`).
    - Thiết lập các biến môi trường `MYSQL_PORT=3309`, `MYSQL_DATABASE=so_quay`, `MYSQL_USER`, `MYSQL_PASSWORD`, `JWT_SECRET` khớp với `.env`.
-4. Nhấn **Run** — Flyway tự động chạy migration `V1__create_auth_tables.sql` và mở cổng `8084`.
+4. Nhấn **Run** — Gradle `processResources` tự động đóng gói `../database/migrations/` vào `classpath:db/migration`, Flyway kiểm tra/chạy migration và mở cổng `8084`.
 
-#### 3. Chạy Backend bằng Gradle Wrapper (Windows PowerShell)
+### 3. Chạy Backend bằng Gradle Wrapper (Windows PowerShell)
 ```powershell
 cd backend
-$env:JAVA_HOME = "C:\Users\ADMIN\.jdks\ms-21.0.12.1"   # Cập nhật đúng đường dẫn JDK 21 của máy bạn
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.9-hotspot"   # Cập nhật đúng đường dẫn JDK 21 của máy bạn
 $env:MYSQL_USER = "soquay_user"
 $env:MYSQL_PASSWORD = "<mật-khẩu-trong-.env>"
 .\gradlew.bat bootRun
 ```
 
-#### 4. Chạy Frontend bằng npm (Vite Dev Server — cổng 5173)
+### 4. Chạy Frontend bằng npm (Vite Dev Server — cổng 5173)
 ```powershell
 cd frontend
 npm.cmd ci
@@ -146,7 +183,7 @@ Truy cập http://localhost:5173 (Vite tự động proxy `/api` tới `http://l
 
 ---
 
-## 6. Truy cập Swagger & Danh sách API Authentication
+## 8. Truy cập Swagger & Danh sách API Authentication
 
 - **Swagger UI:** http://localhost:8084/swagger-ui.html
 - **OpenAPI JSON:** http://localhost:8084/v3/api-docs
@@ -161,7 +198,7 @@ Truy cập http://localhost:5173 (Vite tự động proxy `/api` tới `http://l
 
 ---
 
-## 7. Chạy kiểm thử (Testing) & Build
+## 9. Chạy kiểm thử (Testing) & Build
 
 ### Backend
 ```powershell

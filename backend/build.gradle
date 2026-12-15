@@ -28,6 +28,7 @@ ext {
     mapstructVersion = '1.6.3'
     lombokMapstructBindingVersion = '0.2.0'
     springdocVersion = '2.8.5'
+    googleApiClientVersion = '2.7.2'
 }
 
 dependencies {
@@ -48,6 +49,9 @@ dependencies {
     runtimeOnly "io.jsonwebtoken:jjwt-impl:${jjwtVersion}"
     runtimeOnly "io.jsonwebtoken:jjwt-jackson:${jjwtVersion}"
 
+    // Google Identity Services (OAuth 2.0 ID Token Verification)
+    implementation "com.google.api-client:google-api-client:${googleApiClientVersion}"
+
     // OpenAPI / Swagger UI
     implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springdocVersion}"
 
@@ -65,6 +69,22 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     testCompileOnly 'org.projectlombok:lombok'
     testAnnotationProcessor 'org.projectlombok:lombok'
+}
+
+def sharedMigrationsDir = layout.projectDirectory.dir('../database/migrations')
+
+tasks.named('processResources') {
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    from(sharedMigrationsDir) {
+        include '**/*.sql'
+        into 'db/migration'
+    }
+    doFirst {
+        def dir = sharedMigrationsDir.asFile
+        if (!dir.exists() || !dir.isDirectory()) {
+            throw new GradleException("Flyway migrations directory not found: ${dir.absolutePath}")
+        }
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {

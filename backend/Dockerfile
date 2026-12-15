@@ -1,13 +1,15 @@
 # Stage 1: Build Spring Boot JAR with Gradle Wrapper
+# Build context is the monorepo root so Gradle processResources can package ../database/migrations
 FROM eclipse-temurin:21-jdk-alpine AS builder
-WORKDIR /app
+WORKDIR /workspace/backend
 
-COPY gradlew ./
-COPY gradle ./gradle
-COPY build.gradle settings.gradle ./
+COPY backend/gradlew ./
+COPY backend/gradle ./gradle
+COPY backend/build.gradle backend/settings.gradle ./
 RUN chmod +x ./gradlew && ./gradlew dependencies --no-daemon || true
 
-COPY src ./src
+COPY backend/src ./src
+COPY database/migrations /workspace/database/migrations
 RUN ./gradlew bootJar -x test --no-daemon
 
 # Stage 2: Minimal Non-Root Runtime Image
@@ -17,7 +19,7 @@ WORKDIR /app
 RUN apk add --no-cache wget && \
     addgroup -S soquay && adduser -S soquay -G soquay
 
-COPY --from=builder /app/build/libs/*.jar app.jar
+COPY --from=builder /workspace/backend/build/libs/*.jar app.jar
 RUN chown soquay:soquay app.jar
 
 USER soquay

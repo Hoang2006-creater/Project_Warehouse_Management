@@ -16,6 +16,7 @@ public class AppProperties {
     private Cookie cookie = new Cookie();
     private Cors cors = new Cors();
     private RateLimit rateLimit = new RateLimit();
+    private Google google = new Google();
 
     @Getter
     @Setter
@@ -45,5 +46,14 @@ public class AppProperties {
     public static class RateLimit {
         private int loginMaxAttempts = 5;
         private int loginWindowMinutes = 15;
+    }
+
+    @Getter
+    @Setter
+    public static class Google {
+        private String clientId;
+        private String nonceCookieName = "so_quay_google_nonce";
+        private long nonceExpirationSeconds = 300L;
+        private long linkTokenExpirationSeconds = 300L;
     }
 }

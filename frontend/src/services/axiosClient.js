@@ -17,6 +17,9 @@ export const axiosClient = axios.create({
 const AUTH_NO_REFRESH_PATHS = [
   '/v1/auth/login',
   '/v1/auth/register',
+  '/v1/auth/google',
+  '/v1/auth/google/nonce',
+  '/v1/auth/google/link',
   '/v1/auth/refresh',
   '/v1/auth/logout',
 ];
@@ -35,6 +38,14 @@ function processQueue(error, newToken) {
   failedQueue = [];
 }
 
+/**
+ * Cancels any queued 401 retry promises when the user logs out so
+ * stale requests cannot attempt to restore a revoked session.
+ */
+export function cancelPendingRefreshQueue() {
+  processQueue(new Error('Phiên đăng nhập đã được đăng xuất'), null);
+}
+
 function shouldSkipRefresh(url) {
   if (!url) return false;
   return AUTH_NO_REFRESH_PATHS.some((path) => url.includes(path));
@@ -42,9 +53,9 @@ function shouldSkipRefresh(url) {
 
 axiosClient.interceptors.request.use(
   (config) => {
-    const token = useAuthStore.getState().accessToken;
-    if (token && !config.headers.Authorization) {
-      config.headers.Authorization = `Bearer ${token}`;
+    const { accessToken, isLoggingOut } = useAuthStore.getState();
+    if (accessToken && !isLoggingOut && !config.headers.Authorization) {
+      config.headers.Authorization = `Bearer ${accessToken}`;
     }
     return config;
   },
@@ -55,11 +66,13 @@ axiosClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    const authState = useAuthStore.getState();
 
     if (
       !originalRequest ||
       error.response?.status !== 401 ||
       originalRequest._retry ||
+      authState.isLoggingOut ||
       shouldSkipRefresh(originalRequest.url)
     ) {
       return Promise.reject(error);
@@ -69,6 +82,9 @@ axiosClient.interceptors.response.use(
       return new Promise((resolve, reject) => {
         failedQueue.push({ resolve, reject });
       }).then((newToken) => {
+        if (useAuthStore.getState().isLoggingOut) {
+          return Promise.reject(error);
+        }
         originalRequest.headers.Authorization = `Bearer ${newToken}`;
         return axiosClient(originalRequest);
       });
@@ -76,6 +92,7 @@ axiosClient.interceptors.response.use(
 
     originalRequest._retry = true;
     isRefreshing = true;
+    const epochBeforeRefresh = authState.sessionEpoch;
 
     try {
       const refreshResponse = await axios.post(
@@ -90,19 +107,29 @@ axiosClient.interceptors.response.use(
         }
       );
 
+      const latestState = useAuthStore.getState();
+      if (latestState.isLoggingOut || latestState.sessionEpoch !== epochBeforeRefresh) {
+        const cancelledErr = new Error('Phiên đăng nhập đã thay đổi');
+        processQueue(cancelledErr, null);
+        return Promise.reject(cancelledErr);
+      }
+
       const authData = refreshResponse.data?.data;
       if (!authData?.accessToken || !authData.user) {
         throw new Error('Không thể làm mới phiên đăng nhập');
       }
 
-      useAuthStore.getState().setSession(authData.accessToken, authData.user);
+      latestState.setSession(authData.accessToken, authData.user, epochBeforeRefresh);
       processQueue(null, authData.accessToken);
 
       originalRequest.headers.Authorization = `Bearer ${authData.accessToken}`;
       return axiosClient(originalRequest);
     } catch (refreshError) {
       processQueue(refreshError, null);
-      useAuthStore.getState().clearSession();
+      const latestState = useAuthStore.getState();
+      if (!latestState.isLoggingOut && latestState.sessionEpoch === epochBeforeRefresh) {
+        latestState.clearSession(epochBeforeRefresh);
+      }
       return Promise.reject(refreshError);
     } finally {
       isRefreshing = false;

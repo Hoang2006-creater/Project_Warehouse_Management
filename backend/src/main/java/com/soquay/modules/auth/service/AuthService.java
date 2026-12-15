@@ -123,6 +123,29 @@ public class AuthService {
                     "Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.");
         }
 
+        // Safely handle Google-only accounts whose password_hash is NULL
+        userRepository.findByEmail(normalizedEmail).ifPresent(existingUser -> {
+            if (existingUser.getStatus() == UserStatus.LOCKED) {
+                throw new AppException(
+                        HttpStatus.FORBIDDEN,
+                        ErrorCode.ACCOUNT_LOCKED,
+                        "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ bộ phận hỗ trợ.");
+            }
+            if (existingUser.getStatus() != UserStatus.ACTIVE) {
+                throw new AppException(
+                        HttpStatus.FORBIDDEN,
+                        ErrorCode.ACCOUNT_INACTIVE,
+                        "Tài khoản của bạn chưa được kích hoạt hoặc đã tạm ngưng.");
+            }
+            if (existingUser.getPasswordHash() == null || existingUser.getPasswordHash().isBlank()) {
+                loginRateLimiter.recordFailure(rateLimitKey);
+                throw new AppException(
+                        HttpStatus.UNAUTHORIZED,
+                        ErrorCode.INVALID_CREDENTIALS,
+                        "Tài khoản này đăng nhập bằng Google. Vui lòng chọn 'Tiếp tục với Google'.");
+            }
+        });
+
         Authentication authentication;
         try {
             authentication = authenticationManager.authenticate(
@@ -252,7 +275,7 @@ public class AuthService {
         return userMapper.toResponse(user);
     }
 
-    private AuthResult issueTokens(User user) {
+    AuthResult issueTokens(User user) {
         String accessToken = jwtService.generateAccessToken(user);
         String rawRefreshToken = jwtService.generateRefreshTokenValue();
         Instant now = Instant.now();
