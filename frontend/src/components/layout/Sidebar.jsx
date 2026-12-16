@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   BarChart3,
   Bean,
@@ -22,12 +23,13 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { useLogoutMutation } from '@/features/auth/hooks/useAuth';
 import { useAuthStore } from '@/features/auth/store/authStore';
+import { useOnboardingStatusQuery } from '@/features/onboarding/hooks/useOnboarding';
 import { cn } from '@/lib/utils';
 import { AUTH_ROUTES } from '@/utils/constants';
 import { formatRoleLabel, getInitials } from '@/utils/formatters';
@@ -36,7 +38,7 @@ const NAV_GROUPS = [
   {
     title: 'Tổng quan',
     items: [
-      { label: 'Tổng quan', icon: LayoutDashboard, active: true },
+      { label: 'Tổng quan', icon: LayoutDashboard, path: AUTH_ROUTES.DASHBOARD },
       { label: 'Bán hàng tại quầy', icon: MonitorSmartphone },
       { label: 'Đơn hàng', icon: ReceiptText },
     ],
@@ -44,8 +46,8 @@ const NAV_GROUPS = [
   {
     title: 'Quản lý',
     items: [
-      { label: 'Sản phẩm', icon: Coffee },
-      { label: 'Danh mục', icon: FolderTree },
+      { label: 'Sản phẩm', icon: Coffee, path: AUTH_ROUTES.PRODUCTS },
+      { label: 'Danh mục', icon: FolderTree, path: AUTH_ROUTES.CATEGORIES },
       { label: 'Nguyên liệu', icon: Bean },
       { label: 'Quản lý kho', icon: Boxes },
       { label: 'Nhập hàng', icon: Truck },
@@ -71,8 +73,17 @@ const NAV_GROUPS = [
 
 export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const user = useAuthStore((s) => s.user);
+  const { data: onboardingStatus } = useOnboardingStatusQuery();
   const logoutMutation = useLogoutMutation();
+  const [logoFailed, setLogoFailed] = useState(false);
+
+  const store = onboardingStatus?.store;
+
+  useEffect(() => {
+    setLogoFailed(false);
+  }, [store?.logoUrl]);
 
   const handleUpcomingClick = (label) => {
     toast.info(`Phân hệ "${label}" sẽ được triển khai ở giai đoạn tiếp theo.`);
@@ -89,6 +100,14 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
       onCloseMobile();
       navigate(AUTH_ROUTES.LOGIN, { replace: true });
     }
+  };
+
+  const isRouteActive = (path) => {
+    if (!path) return false;
+    if (path === AUTH_ROUTES.DASHBOARD) {
+      return location.pathname === AUTH_ROUTES.DASHBOARD;
+    }
+    return location.pathname === path || location.pathname.startsWith(`${path}/`);
   };
 
   const sidebarContent = (isMobileDrawer) => {
@@ -143,24 +162,33 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
             </button>
           )}
 
-          {/* Store Selector Empty State Card matching Stitch */}
+          {/* Active Store Card displaying real store name, business type & logo */}
           {!isCompact && (
-            <button
-              type="button"
-              onClick={() => handleUpcomingClick('Quản lý cửa hàng')}
-              className="flex w-full items-center justify-between rounded-xl border border-outline-variant/60 bg-surface-bright p-2.5 text-left transition-colors hover:bg-surface-container-low/60"
-            >
+            <div className="flex w-full items-center justify-between rounded-xl border border-outline-variant/60 bg-surface-bright p-2.5 text-left">
               <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-fixed/50 text-primary">
-                  <Store className="h-4 w-4" />
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary-fixed/50 text-primary">
+                  {store?.logoUrl && !logoFailed ? (
+                    <img
+                      src={store.logoUrl}
+                      alt={store.name}
+                      onError={() => setLogoFailed(true)}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <Store className="h-4 w-4" />
+                  )}
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-title-md text-on-surface">Chưa có cửa hàng</p>
-                  <p className="truncate text-label-sm text-outline">Thiết lập ở giai đoạn sau</p>
+                  <p className="truncate text-title-md text-on-surface">
+                    {store?.name || 'Chưa có cửa hàng'}
+                  </p>
+                  <p className="truncate text-label-sm text-outline">
+                    {store?.businessType?.name || 'Đang thiết lập'}
+                  </p>
                 </div>
               </div>
               <ChevronsUpDown className="h-4 w-4 shrink-0 text-outline" />
-            </button>
+            </div>
           )}
 
           {/* Navigation Menu Groups */}
@@ -175,14 +203,15 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
                 <ul className="space-y-0.5">
                   {group.items.map((item) => {
                     const Icon = item.icon;
+                    const active = isRouteActive(item.path);
                     return (
                       <li key={item.label}>
                         <button
                           type="button"
                           title={isCompact ? item.label : undefined}
                           onClick={() => {
-                            if (item.active) {
-                              navigate(AUTH_ROUTES.DASHBOARD);
+                            if (item.path) {
+                              navigate(item.path);
                               onCloseMobile();
                             } else {
                               handleUpcomingClick(item.label);
@@ -191,7 +220,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
                           className={cn(
                             'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-label-md transition-all',
                             isCompact && 'justify-center px-2',
-                            item.active
+                            active
                               ? 'bg-primary-fixed/60 font-semibold text-on-primary-fixed-variant'
                               : item.accent === 'secondary'
                                 ? 'text-on-surface-variant hover:bg-secondary-fixed/40 hover:text-secondary'
@@ -201,7 +230,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
                           <Icon
                             className={cn(
                               'h-4 w-4 shrink-0',
-                              item.active && 'text-primary',
+                              active && 'text-primary',
                               item.accent === 'secondary' && 'text-secondary'
                             )}
                           />
@@ -282,7 +311,6 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
 
   return (
     <>
-      {/* Desktop Fixed Sidebar */}
       <aside
         className={cn(
           'fixed inset-y-0 left-0 z-30 hidden h-screen border-r border-outline-variant/60 bg-surface-container-lowest transition-[width] duration-200 lg:block',
@@ -292,7 +320,6 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
         {sidebarContent(false)}
       </aside>
 
-      {/* Mobile / Tablet Slide-over Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div

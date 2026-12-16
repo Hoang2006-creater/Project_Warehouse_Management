@@ -77,6 +77,22 @@ public class GlobalExceptionHandler {
                             "Số điện thoại đã được sử dụng",
                             Map.of("phone", "Số điện thoại đã được sử dụng")));
         }
+        if (lower.contains("uq_categories_store_active_name")) {
+            return ResponseEntity
+                    .status(HttpStatus.CONFLICT)
+                    .body(ApiResponse.error(
+                            ErrorCode.CATEGORY_ALREADY_EXISTS,
+                            "Tên danh mục đã tồn tại trong cửa hàng",
+                            Map.of("name", "Tên danh mục đã tồn tại trong cửa hàng")));
+        }
+        if (lower.contains("uq_products_store_active_sku")) {
+            return ResponseEntity
+                    .status(HttpStatus.CONFLICT)
+                    .body(ApiResponse.error(
+                            ErrorCode.PRODUCT_SKU_ALREADY_EXISTS,
+                            "Mã SKU đã tồn tại trong cửa hàng",
+                            Map.of("sku", "Mã SKU đã tồn tại trong cửa hàng")));
+        }
 
         log.warn("Data integrity violation encountered");
         return ResponseEntity

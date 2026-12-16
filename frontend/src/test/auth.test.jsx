@@ -7,6 +7,7 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import { authApi } from '@/features/auth/api/authApi';
 import { __resetGoogleIdentityServiceForTests } from '@/features/auth/services/googleIdentityService';
 import { useAuthStore } from '@/features/auth/store/authStore';
+import { onboardingApi } from '@/features/onboarding/api/onboardingApi';
 import { useSessionRestore } from '@/hooks/useSessionRestore';
 import { AppRouter } from '@/routes/AppRouter';
 
@@ -20,6 +21,18 @@ vi.mock('@/features/auth/api/authApi', () => ({
     refresh: vi.fn(),
     logout: vi.fn(),
     me: vi.fn(),
+  },
+}));
+
+vi.mock('@/features/onboarding/api/onboardingApi', () => ({
+  onboardingApi: {
+    getStatus: vi.fn(),
+    saveStore: vi.fn(),
+    saveBusinessType: vi.fn(),
+    saveCategories: vi.fn(),
+    complete: vi.fn(),
+    getBusinessTypes: vi.fn(),
+    getSuggestedCategories: vi.fn(),
   },
 }));
 
@@ -63,6 +76,23 @@ describe('Sổ Quầy Authentication & Routing (JSX)', () => {
       success: true,
       message: 'OK',
       data: { nonce: 'test-one-time-nonce', expiresIn: 300 },
+    });
+    vi.mocked(onboardingApi.getStatus).mockResolvedValue({
+      success: true,
+      message: 'OK',
+      data: {
+        hasStore: true,
+        onboardingCompleted: true,
+        currentStep: 'COMPLETED',
+        store: {
+          id: 1,
+          name: 'Cà phê Mộc',
+          businessType: { id: 1, code: 'COFFEE', name: 'Cà phê và đồ uống' },
+          onboardingCompleted: true,
+        },
+        categoryCount: 2,
+        productCount: 3,
+      },
     });
     window.google = {
       accounts: {

@@ -1,13 +1,28 @@
-import { Bell, HelpCircle, Menu, Search } from 'lucide-react';
+import { Bell, HelpCircle, Menu, Search, Store } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/common/BrandLogo';
-import { SUPPORT_HOTLINE } from '@/utils/constants';
+import { useOnboardingStatusQuery } from '@/features/onboarding/hooks/useOnboarding';
+import { AUTH_ROUTES, SUPPORT_HOTLINE } from '@/utils/constants';
 import { UserDropdown } from './UserDropdown';
 
+function resolvePageTitle(pathname) {
+  if (pathname === AUTH_ROUTES.PRODUCTS) return 'Quản lý sản phẩm';
+  if (pathname === AUTH_ROUTES.PRODUCTS_CREATE) return 'Thêm sản phẩm';
+  if (pathname.startsWith('/products/') && pathname.endsWith('/edit')) return 'Chỉnh sửa sản phẩm';
+  if (pathname === AUTH_ROUTES.CATEGORIES) return 'Quản lý danh mục';
+  return 'Tổng quan';
+}
+
 export function Header({ onOpenMobileMenu }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { data: onboardingStatus } = useOnboardingStatusQuery();
+  const store = onboardingStatus?.store;
+  const pageTitle = resolvePageTitle(location.pathname);
+
   return (
     <header className="sticky top-0 z-20 flex h-[60px] items-center justify-between border-b border-outline-variant/60 bg-surface-container-lowest px-4 lg:h-[72px] lg:px-8">
-      {/* Left: Mobile Brand & Menu / Desktop Breadcrumb & Global Search */}
       <div className="flex items-center gap-3 lg:gap-6">
         <button
           type="button"
@@ -23,34 +38,36 @@ export function Header({ onOpenMobileMenu }) {
         </div>
 
         <div className="hidden items-center gap-2 text-label-md lg:flex">
-          <span className="text-outline">Trang chủ</span>
+          <button
+            type="button"
+            onClick={() => navigate(AUTH_ROUTES.DASHBOARD)}
+            className="text-outline hover:text-primary"
+          >
+            Trang chủ
+          </button>
           <span className="text-outline-variant">/</span>
-          <span className="font-semibold text-on-surface">Tổng quan</span>
+          <span className="font-semibold text-on-surface">{pageTitle}</span>
         </div>
 
-        <div className="relative hidden w-72 md:block xl:w-80">
+        <div className="relative hidden w-64 md:block xl:w-80">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
           <input
             type="text"
             readOnly
-            onClick={() =>
-              toast.info('Tìm kiếm toàn cục sẽ khả dụng khi có dữ liệu sản phẩm và đơn hàng.')
-            }
-            placeholder="Tìm sản phẩm, đơn hàng, giao dịch..."
-            className="h-10 w-full cursor-pointer rounded-[10px] border border-outline-variant/70 bg-surface-bright pl-9 pr-16 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            onClick={() => navigate(AUTH_ROUTES.PRODUCTS)}
+            placeholder="Tìm nhanh sản phẩm, mã SKU..."
+            className="h-10 w-full cursor-pointer rounded-[10px] border border-outline-variant/70 bg-surface-bright pl-9 pr-4 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
-          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-outline-variant/70 bg-surface-container-lowest px-1.5 py-0.5 text-[11px] font-medium text-outline">
-            Ctrl + K
-          </span>
         </div>
       </div>
 
-      {/* Right: Phase Status, Notifications, Help, Profile */}
       <div className="flex items-center gap-2 lg:gap-3">
-        <div className="hidden items-center gap-2 rounded-full border border-primary-fixed bg-primary-fixed/40 px-3 py-1.5 text-label-sm font-semibold text-on-primary-fixed-variant sm:flex">
-          <span className="h-2 w-2 rounded-full bg-primary" />
-          <span>Hệ thống · Đã xác thực</span>
-        </div>
+        {store && (
+          <div className="hidden items-center gap-2 rounded-full border border-primary-fixed bg-primary-fixed/40 px-3 py-1.5 text-label-sm font-semibold text-on-primary-fixed-variant sm:flex">
+            <Store className="h-3.5 w-3.5 text-primary" />
+            <span className="max-w-[180px] truncate">{store.name}</span>
+          </div>
+        )}
 
         <button
           type="button"

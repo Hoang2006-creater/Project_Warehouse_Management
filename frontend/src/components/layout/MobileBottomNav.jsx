@@ -1,10 +1,16 @@
-import { Boxes, CreditCard, LayoutDashboard, MoreHorizontal, ReceiptText } from 'lucide-react';
+import { Coffee, CreditCard, FolderTree, LayoutDashboard, MoreHorizontal } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
+import { AUTH_ROUTES } from '@/utils/constants';
 
 export function MobileBottomNav({ onOpenMoreMenu }) {
-  const notifyUpcoming = (name) => {
-    toast.info(`Chức năng "${name}" chưa được triển khai trong giai đoạn này.`);
-  };
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const isDashboard = location.pathname === AUTH_ROUTES.DASHBOARD;
+  const isProducts = location.pathname.startsWith(AUTH_ROUTES.PRODUCTS);
+  const isCategories = location.pathname.startsWith(AUTH_ROUTES.CATEGORIES);
 
   return (
     <nav
@@ -13,7 +19,11 @@ export function MobileBottomNav({ onOpenMoreMenu }) {
     >
       <button
         type="button"
-        className="flex min-h-[44px] flex-col items-center justify-center gap-1 text-[11px] font-semibold text-primary"
+        onClick={() => navigate(AUTH_ROUTES.DASHBOARD)}
+        className={cn(
+          'flex min-h-[44px] flex-col items-center justify-center gap-1 text-[11px]',
+          isDashboard ? 'font-semibold text-primary' : 'text-on-surface-variant'
+        )}
       >
         <LayoutDashboard className="h-5 w-5" />
         <span>Tổng quan</span>
@@ -21,18 +31,21 @@ export function MobileBottomNav({ onOpenMoreMenu }) {
 
       <button
         type="button"
-        onClick={() => notifyUpcoming('Đơn hàng')}
-        className="flex min-h-[44px] flex-col items-center justify-center gap-1 text-[11px] text-on-surface-variant"
+        onClick={() => navigate(AUTH_ROUTES.PRODUCTS)}
+        className={cn(
+          'flex min-h-[44px] flex-col items-center justify-center gap-1 text-[11px]',
+          isProducts ? 'font-semibold text-primary' : 'text-on-surface-variant'
+        )}
       >
-        <ReceiptText className="h-5 w-5" />
-        <span>Đơn hàng</span>
+        <Coffee className="h-5 w-5" />
+        <span>Sản phẩm</span>
       </button>
 
       <div className="-mt-5 flex flex-col items-center justify-end">
         <button
           type="button"
           aria-label="Bán hàng POS"
-          onClick={() => notifyUpcoming('Bán hàng tại quầy POS')}
+          onClick={() => toast.info('Chức năng "Bán hàng tại quầy POS" sẽ triển khai ở giai đoạn sau.')}
           className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-on-primary shadow-md transition-transform active:scale-95"
         >
           <CreditCard className="h-5 w-5" />
@@ -42,11 +55,14 @@ export function MobileBottomNav({ onOpenMoreMenu }) {
 
       <button
         type="button"
-        onClick={() => notifyUpcoming('Quản lý kho')}
-        className="flex min-h-[44px] flex-col items-center justify-center gap-1 text-[11px] text-on-surface-variant"
+        onClick={() => navigate(AUTH_ROUTES.CATEGORIES)}
+        className={cn(
+          'flex min-h-[44px] flex-col items-center justify-center gap-1 text-[11px]',
+          isCategories ? 'font-semibold text-primary' : 'text-on-surface-variant'
+        )}
       >
-        <Boxes className="h-5 w-5" />
-        <span>Kho</span>
+        <FolderTree className="h-5 w-5" />
+        <span>Danh mục</span>
       </button>
 
       <button

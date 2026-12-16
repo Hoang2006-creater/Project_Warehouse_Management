@@ -2,7 +2,7 @@
 
 Hệ thống quản lý bán hàng, quản lý kho, tích hợp thanh toán QR ngân hàng (SePay) và phân tích kinh doanh bằng AI dành cho hộ kinh doanh nhỏ lẻ.
 
-> **Phạm vi hiện tại (Giai đoạn 1):** Base Project (Monorepo tách riêng `backend/`, `frontend/`, `database/`), Database MySQL 8 + Flyway, Backend Authentication (JWT + HttpOnly Refresh Token Rotation), Frontend ReactJS + JavaScript (JSX) theo thiết kế Google Stitch, Protected/Guest Routing, Dashboard tạm thời (Empty State) và Docker Compose.
+> **Phạm vi hiện tại (T01 + T02 + T03):** Monorepo tách riêng `backend/`, `frontend/`, `database/`, Authentication (Email/Password + Google Identity Services OAuth 2.0 + JWT + HttpOnly Refresh Token Rotation), thiết lập cửa hàng 3 bước (Onboarding), lựa chọn loại hình kinh doanh, gợi ý danh mục, quản lý danh mục, quản lý sản phẩm & bảng giá (hỗ trợ trùng giá và cảnh báo QR chung) theo thiết kế Google Stitch.
 
 ---
 
@@ -25,6 +25,10 @@ Hệ thống quản lý bán hàng, quản lý kho, tích hợp thanh toán QR n
   - [Hướng dẫn Database & Flyway](database/README.md)
   - [Sơ đồ ERD Database](database/diagrams/erd.md)
   - [Tài liệu API Authentication](docs/api/authentication.md)
+  - [Tài liệu API Stores & Business Types](docs/api/stores.md)
+  - [Tài liệu API Onboarding](docs/api/onboarding.md)
+  - [Tài liệu API Categories](docs/api/categories.md)
+  - [Tài liệu API Products & Units](docs/api/products.md)
   - [Design System (Google Stitch)](docs/design/design-system.md)
 
 ---
@@ -190,11 +194,11 @@ Truy cập http://localhost:5173 (Vite tự động proxy `/api` tới `http://l
 
 | Method | Endpoint | Mô tả |
 | :--- | :--- | :--- |
-| `POST` | `/api/v1/auth/register` | Đăng ký tài khoản mới (mặc định role `OWNER`) |
-| `POST` | `/api/v1/auth/login` | Đăng nhập, trả JWT Access Token + đặt HttpOnly Refresh Cookie |
-| `POST` | `/api/v1/auth/refresh` | Làm mới Access Token & xoay vòng Refresh Token (Rotation) |
-| `POST` | `/api/v1/auth/logout` | Thu hồi Refresh Token và xóa Cookie |
-| `GET` | `/api/v1/auth/me` | Lấy thông tin tài khoản hiện tại (yêu cầu Bearer Token) |
+| `POST` | `/api/v1/auth/register`, `/login`, `/google`, `/google/link`, `/refresh`, `/logout` | Xác thực Email/Mật khẩu & Google Identity Services |
+| `GET` | `/api/v1/business-types`, `/{id}/suggested-categories`, `/api/v1/units` | Danh sách 11 loại hình kinh doanh, gợi ý danh mục & 20 đơn vị tính |
+| `GET/PUT/POST` | `/api/v1/onboarding/*`, `/api/v1/stores/*` | Thiết lập cửa hàng 3 bước (Onboarding) & thông tin cửa hàng |
+| `GET/POST/PUT/PATCH/DELETE` | `/api/v1/categories/*` | Quản lý danh mục sản phẩm theo cửa hàng (soft delete) |
+| `GET/POST/PUT/PATCH/DELETE` | `/api/v1/products/*`, `/api/v1/products/by-price` | Quản lý sản phẩm, bảng giá bán, tìm theo giá & phân trang |
 
 ---
 

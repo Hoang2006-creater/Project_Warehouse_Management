@@ -1,4 +1,4 @@
-import { USER_ROLES, USER_STATUS } from './constants';
+import { CATALOG_STATUS, PRODUCT_TYPES, USER_ROLES, USER_STATUS } from './constants';
 
 export function getVietnameseGreeting(date = new Date()) {
   const hour = date.getHours();
@@ -40,6 +40,32 @@ export function formatShortDayMonth(date = new Date()) {
   return `${day}/${month}`;
 }
 
+export function formatVnd(amount) {
+  const numeric = Number(amount);
+  if (amount === null || amount === undefined || Number.isNaN(numeric)) {
+    return '0 ₫';
+  }
+  const formatted = new Intl.NumberFormat('vi-VN', {
+    maximumFractionDigits: 0,
+  }).format(Math.round(numeric));
+  return `${formatted} ₫`;
+}
+
+export function formatPriceDigits(value) {
+  const digits = String(value ?? '').replace(/[^\d]/g, '');
+  if (!digits) return '';
+  return new Intl.NumberFormat('vi-VN').format(Number(digits));
+}
+
+export function parsePriceDigits(value) {
+  if (typeof value === 'number') {
+    return Number.isNaN(value) ? NaN : value;
+  }
+  const digits = String(value ?? '').replace(/[^\d]/g, '');
+  if (!digits) return NaN;
+  return Number(digits);
+}
+
 export function formatRoleLabel(role) {
   switch (role) {
     case USER_ROLES.SYSTEM_ADMIN:
@@ -61,5 +87,27 @@ export function formatStatusLabel(status) {
       return 'Đã khóa';
     default:
       return status || '';
+  }
+}
+
+export function formatCatalogStatusLabel(status) {
+  switch (status) {
+    case CATALOG_STATUS.ACTIVE:
+      return 'Đang kinh doanh';
+    case CATALOG_STATUS.INACTIVE:
+      return 'Ngừng kinh doanh';
+    default:
+      return status || '';
+  }
+}
+
+export function formatProductTypeLabel(type) {
+  switch (type) {
+    case PRODUCT_TYPES.DIRECT_SALE:
+      return 'Bán trực tiếp';
+    case PRODUCT_TYPES.MADE_TO_ORDER:
+      return 'Pha chế / Chế biến';
+    default:
+      return type || '';
   }
 }

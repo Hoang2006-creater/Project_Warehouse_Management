@@ -1,16 +1,21 @@
 import {
+  ArrowRight,
   Boxes,
   Calendar,
   Clock,
+  Coffee,
+  FolderTree,
   Landmark,
   LogOut,
   Mail,
+  MapPin,
   MonitorSmartphone,
+  PackagePlus,
   Phone,
+  Plus,
   ShieldCheck,
   Sparkles,
   Store,
-  UserCheck,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -20,11 +25,11 @@ import { Button } from '@/components/ui/button';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { useCurrentUserQuery, useLogoutMutation } from '@/features/auth/hooks/useAuth';
 import { useAuthStore } from '@/features/auth/store/authStore';
+import { useOnboardingStatusQuery } from '@/features/onboarding/hooks/useOnboarding';
 import { AUTH_ROUTES } from '@/utils/constants';
 import {
   formatRoleLabel,
   formatShortDayMonth,
-  formatStatusLabel,
   formatVietnamDateTime,
   getFirstName,
   getInitials,
@@ -43,7 +48,7 @@ const UPCOMING_MODULES = [
   {
     title: 'Quản lý kho & Nguyên liệu',
     description:
-      'Theo dõi sản phẩm, công thức định lượng nguyên liệu, phiếu nhập xuất kho và tự động trừ kho sau khi bán.',
+      'Theo dõi tồn kho thực tế, công thức định lượng nguyên liệu, phiếu nhập xuất kho và tự động trừ kho sau khi bán.',
     icon: Boxes,
     badge: 'Sắp triển khai',
     accentClass: 'bg-tertiary-fixed/70 text-tertiary',
@@ -70,9 +75,13 @@ export function DashboardPage() {
   const navigate = useNavigate();
   const storeUser = useAuthStore((s) => s.user);
   const { data: liveUser } = useCurrentUserQuery();
+  const { data: onboardingStatus } = useOnboardingStatusQuery();
   const logoutMutation = useLogoutMutation();
 
   const user = liveUser ?? storeUser;
+  const store = onboardingStatus?.store;
+  const categoryCount = onboardingStatus?.categoryCount ?? 0;
+  const productCount = onboardingStatus?.productCount ?? 0;
 
   const handleLogout = async () => {
     try {
@@ -99,7 +108,9 @@ export function DashboardPage() {
               {getVietnameseGreeting()}, {getFirstName(user.fullName)}!
             </h1>
             <p className="mt-0.5 text-body-md text-on-surface-variant">
-              Chào mừng bạn đến với hệ thống quản lý bán hàng và tồn kho Sổ Quầy.
+              {store
+                ? `Cửa hàng ${store.name} · ${store.businessType?.name || 'Đang hoạt động'}`
+                : 'Chào mừng bạn đến với hệ thống quản lý bán hàng và tồn kho Sổ Quầy.'}
             </p>
           </div>
 
@@ -108,6 +119,15 @@ export function DashboardPage() {
               <Calendar className="h-4 w-4 text-primary" />
               <span className="tabular-nums">Hôm nay · {formatShortDayMonth()}</span>
             </div>
+
+            <Button
+              type="button"
+              onClick={() => navigate(AUTH_ROUTES.PRODUCTS_CREATE)}
+              className="h-10 rounded-[10px]"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Thêm sản phẩm</span>
+            </Button>
 
             <Button
               type="button"
@@ -123,95 +143,149 @@ export function DashboardPage() {
         </div>
       </section>
 
-      {/* Authenticated Account Profile Card (Real Backend Data) */}
+      {/* Store Profile & Real Catalog Summary Cards */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="rounded-2xl border border-outline-variant/60 bg-gradient-to-br from-primary via-primary to-on-primary-fixed-variant p-6 text-on-primary shadow-sm lg:col-span-1">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3.5">
-              <Avatar className="h-14 w-14 border-2 border-on-primary/30">
-                {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt={user.fullName} />}
-                <AvatarFallback className="bg-on-primary/15 text-headline-sm text-on-primary">
-                  {getInitials(user.fullName)}
-                </AvatarFallback>
-              </Avatar>
-              <div className="min-w-0">
-                <p className="text-label-sm text-primary-fixed">Tài khoản đang đăng nhập</p>
-                <h2 className="truncate text-headline-md text-on-primary">{user.fullName}</h2>
-              </div>
+          <div className="flex items-center gap-3.5">
+            <Avatar className="h-14 w-14 border-2 border-on-primary/30">
+              {store?.logoUrl ? (
+                <AvatarImage src={store.logoUrl} alt={store.name} />
+              ) : (
+                user.avatarUrl && <AvatarImage src={user.avatarUrl} alt={user.fullName} />
+              )}
+              <AvatarFallback className="bg-on-primary/15 text-headline-sm text-on-primary">
+                {getInitials(store?.name || user.fullName)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <p className="text-label-sm text-primary-fixed">
+                {store?.businessType?.name || 'Cửa hàng Sổ Quầy'}
+              </p>
+              <h2 className="truncate text-headline-md text-on-primary">
+                {store?.name || user.fullName}
+              </h2>
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-on-primary/15 px-3 py-1 text-label-sm text-on-primary">
-              <ShieldCheck className="h-3.5 w-3.5 text-primary-fixed" />
-              {formatRoleLabel(user.role)}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-fixed/25 px-3 py-1 text-label-sm text-primary-fixed">
-              <UserCheck className="h-3.5 w-3.5" />
-              {formatStatusLabel(user.status)}
-            </span>
+          <div className="mt-4 space-y-1.5 text-label-sm text-primary-fixed/90">
+            {store?.address && (
+              <p className="flex items-center gap-1.5 truncate">
+                <MapPin className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{store.address}</span>
+              </p>
+            )}
+            <p className="flex items-center gap-1.5 truncate">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                {user.fullName} · {formatRoleLabel(user.role)}
+              </span>
+            </p>
           </div>
         </div>
 
         <div className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-sm lg:col-span-2">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-headline-sm text-on-surface">Thông tin phiên xác thực</h2>
-            <Badge variant="primary">Giai đoạn 1 · Auth &amp; Base</Badge>
+            <h2 className="text-headline-sm text-on-surface">Tổng quan danh mục &amp; bảng giá</h2>
+            <Badge variant="primary">Dữ liệu thực tế</Badge>
           </div>
 
-          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="rounded-xl bg-surface-container-low/60 p-3.5">
-              <dt className="flex items-center gap-1.5 text-label-sm text-outline">
-                <Mail className="h-3.5 w-3.5" />
-                Email đăng nhập
-              </dt>
-              <dd className="mt-1 truncate text-title-md text-on-surface">{user.email}</dd>
-            </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => navigate(AUTH_ROUTES.PRODUCTS)}
+              className="flex items-center justify-between rounded-xl border border-outline-variant/60 bg-surface-bright p-4 text-left transition-colors hover:border-primary/50 hover:bg-primary-fixed/15"
+            >
+              <div>
+                <p className="flex items-center gap-1.5 text-label-sm text-outline">
+                  <Coffee className="h-4 w-4 text-primary" />
+                  Sản phẩm hiện có
+                </p>
+                <p className="mt-1 text-display-lg-mobile font-bold tabular-nums text-on-surface">
+                  {productCount}
+                </p>
+              </div>
+              <ArrowRight className="h-5 w-5 text-primary" />
+            </button>
 
-            <div className="rounded-xl bg-surface-container-low/60 p-3.5">
-              <dt className="flex items-center gap-1.5 text-label-sm text-outline">
-                <Phone className="h-3.5 w-3.5" />
-                Số điện thoại
-              </dt>
-              <dd className="mt-1 text-title-md tabular-nums text-on-surface">
-                {user.phone || 'Chưa cập nhật'}
-              </dd>
-            </div>
+            <button
+              type="button"
+              onClick={() => navigate(AUTH_ROUTES.CATEGORIES)}
+              className="flex items-center justify-between rounded-xl border border-outline-variant/60 bg-surface-bright p-4 text-left transition-colors hover:border-primary/50 hover:bg-primary-fixed/15"
+            >
+              <div>
+                <p className="flex items-center gap-1.5 text-label-sm text-outline">
+                  <FolderTree className="h-4 w-4 text-tertiary" />
+                  Danh mục sản phẩm
+                </p>
+                <p className="mt-1 text-display-lg-mobile font-bold tabular-nums text-on-surface">
+                  {categoryCount}
+                </p>
+              </div>
+              <ArrowRight className="h-5 w-5 text-tertiary" />
+            </button>
+          </div>
 
-            <div className="rounded-xl bg-surface-container-low/60 p-3.5">
-              <dt className="flex items-center gap-1.5 text-label-sm text-outline">
-                <Clock className="h-3.5 w-3.5" />
-                Đăng nhập gần nhất
-              </dt>
-              <dd className="mt-1 text-title-md tabular-nums text-on-surface">
-                {formatVietnamDateTime(user.lastLoginAt)}
-              </dd>
+          <dl className="mt-4 grid grid-cols-1 gap-3 border-t border-outline-variant/40 pt-4 text-label-md sm:grid-cols-3">
+            <div className="flex items-center gap-2 text-on-surface-variant">
+              <Mail className="h-4 w-4 shrink-0 text-outline" />
+              <span className="truncate">{user.email}</span>
             </div>
-
-            <div className="rounded-xl bg-surface-container-low/60 p-3.5">
-              <dt className="flex items-center gap-1.5 text-label-sm text-outline">
-                <Store className="h-3.5 w-3.5" />
-                Cửa hàng liên kết
-              </dt>
-              <dd className="mt-1 text-title-md text-on-surface-variant">
-                Chưa thiết lập (Giai đoạn tiếp theo)
-              </dd>
+            <div className="flex items-center gap-2 tabular-nums text-on-surface-variant">
+              <Phone className="h-4 w-4 shrink-0 text-outline" />
+              <span>{store?.phone || user.phone || 'Chưa cập nhật'}</span>
+            </div>
+            <div className="flex items-center gap-2 tabular-nums text-on-surface-variant">
+              <Clock className="h-4 w-4 shrink-0 text-outline" />
+              <span>{formatVietnamDateTime(user.lastLoginAt)}</span>
             </div>
           </dl>
         </div>
       </section>
 
-      {/* Empty State Workspace for Future Business Modules (No Fake Revenue/Bank Data) */}
+      {/* Case 4: Empty State when store has 0 products */}
+      {productCount === 0 && (
+        <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-primary/45 bg-primary-fixed/15 p-8 text-center">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-on-primary shadow-sm">
+            <PackagePlus className="h-7 w-7" />
+          </div>
+          <h2 className="text-headline-md text-on-surface">
+            Bắt đầu xây dựng bảng giá cho {store?.name || 'cửa hàng của bạn'}
+          </h2>
+          <p className="max-w-lg text-body-md text-on-surface-variant">
+            Cửa hàng chưa có sản phẩm nào. Hãy thêm sản phẩm đầu tiên kèm đơn vị tính và giá bán để
+            sẵn sàng bán hàng tại quầy.
+          </p>
+          <div className="mt-1 flex flex-wrap items-center justify-center gap-2.5">
+            <Button type="button" onClick={() => navigate(AUTH_ROUTES.PRODUCTS_CREATE)}>
+              <Plus className="h-4 w-4" />
+              <span>Thêm sản phẩm đầu tiên</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => navigate(AUTH_ROUTES.CATEGORIES)}
+            >
+              <FolderTree className="h-4 w-4" />
+              <span>Quản lý danh mục</span>
+            </Button>
+          </div>
+        </section>
+      )}
+
+      {/* Upcoming Modules (No Fake Revenue/Inventory Numbers) */}
       <section className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-sm">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/40 pb-4">
           <div>
             <h2 className="text-headline-md text-on-surface">Các phân hệ nghiệp vụ sắp ra mắt</h2>
             <p className="mt-1 text-body-md text-on-surface-variant">
-              Hệ thống hiện đang ở Giai đoạn 1 (Xác thực &amp; Nền tảng). Chưa có dữ liệu doanh thu,
-              giao dịch ngân hàng hay tồn kho được khởi tạo.
+              Các phân hệ bán hàng POS, tồn kho nguyên liệu, đối soát SePay và AI sẽ được triển khai
+              ở các giai đoạn tiếp theo.
             </p>
           </div>
-          <Badge variant="outline">Empty State</Badge>
+          <Badge variant="outline">
+            <Store className="mr-1 h-3.5 w-3.5" />
+            Đã sẵn sàng bảng giá
+          </Badge>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -239,7 +313,7 @@ export function DashboardPage() {
                   </div>
                 </div>
                 <p className="text-label-sm text-outline">
-                  Chưa có dữ liệu hiển thị — sẽ kích hoạt khi mở khóa phân hệ này.
+                  Chưa có dữ liệu hiển thị — sẽ kích hoạt ở giai đoạn tiếp theo.
                 </p>
               </div>
             );
