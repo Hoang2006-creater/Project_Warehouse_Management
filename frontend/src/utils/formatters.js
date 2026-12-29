@@ -1,4 +1,14 @@
-import { CATALOG_STATUS, PRODUCT_TYPES, USER_ROLES, USER_STATUS } from './constants';
+import {
+  CATALOG_STATUS,
+  INVENTORY_ITEM_TYPES,
+  MOVEMENT_TYPES,
+  PAYMENT_METHODS,
+  PRODUCT_TYPES,
+  STOCK_LEVEL_STATUS,
+  STOCK_RECEIPT_STATUS,
+  USER_ROLES,
+  USER_STATUS,
+} from './constants';
 
 export function getVietnameseGreeting(date = new Date()) {
   const hour = date.getHours();
@@ -49,6 +59,30 @@ export function formatVnd(amount) {
     maximumFractionDigits: 0,
   }).format(Math.round(numeric));
   return `${formatted} ₫`;
+}
+
+export function formatUnitCost(amount) {
+  const numeric = Number(amount);
+  if (amount === null || amount === undefined || Number.isNaN(numeric)) {
+    return '0 ₫';
+  }
+  const hasFraction = Math.abs(numeric - Math.round(numeric)) >= 0.005;
+  const formatted = new Intl.NumberFormat('vi-VN', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: hasFraction ? 2 : 0,
+  }).format(numeric);
+  return `${formatted} ₫`;
+}
+
+export function formatQuantity(value) {
+  const numeric = Number(value);
+  if (value === null || value === undefined || Number.isNaN(numeric)) {
+    return '0';
+  }
+  return new Intl.NumberFormat('vi-VN', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 3,
+  }).format(numeric);
 }
 
 export function formatPriceDigits(value) {
@@ -110,4 +144,93 @@ export function formatProductTypeLabel(type) {
     default:
       return type || '';
   }
+}
+
+export function formatStockLevelLabel(status) {
+  switch (status) {
+    case STOCK_LEVEL_STATUS.IN_STOCK:
+      return 'Còn hàng';
+    case STOCK_LEVEL_STATUS.LOW_STOCK:
+      return 'Sắp hết';
+    case STOCK_LEVEL_STATUS.OUT_OF_STOCK:
+      return 'Hết hàng';
+    default:
+      return status || '';
+  }
+}
+
+export function formatReceiptStatusLabel(status) {
+  switch (status) {
+    case STOCK_RECEIPT_STATUS.DRAFT:
+      return 'Phiếu nháp';
+    case STOCK_RECEIPT_STATUS.CONFIRMED:
+      return 'Đã xác nhận';
+    case STOCK_RECEIPT_STATUS.CANCELLED:
+      return 'Đã hủy';
+    default:
+      return status || '';
+  }
+}
+
+export function formatPaymentMethodLabel(method) {
+  switch (method) {
+    case PAYMENT_METHODS.CASH:
+      return 'Tiền mặt';
+    case PAYMENT_METHODS.BANK_TRANSFER:
+      return 'Chuyển khoản';
+    case PAYMENT_METHODS.SUPPLIER_DEBT:
+      return 'Công nợ NCC';
+    default:
+      return method || 'Tiền mặt';
+  }
+}
+
+export function formatMovementTypeLabel(type) {
+  switch (type) {
+    case MOVEMENT_TYPES.STOCK_IN:
+      return 'Nhập kho';
+    case MOVEMENT_TYPES.STOCK_OUT:
+      return 'Xuất kho';
+    case MOVEMENT_TYPES.SALE:
+      return 'Bán hàng';
+    case MOVEMENT_TYPES.RETURN:
+      return 'Hoàn trả';
+    case MOVEMENT_TYPES.ADJUSTMENT:
+      return 'Điều chỉnh';
+    default:
+      return type || '';
+  }
+}
+
+export function formatInventoryItemTypeLabel(type) {
+  return type === INVENTORY_ITEM_TYPES.INGREDIENT ? 'Nguyên liệu' : 'Sản phẩm bán trực tiếp';
+}
+
+const WEIGHT_FACTORS = { GRAM: 1, LANG: 100, KILOGRAM: 1000 };
+const VOLUME_FACTORS = { MILILIT: 1, LIT: 1000 };
+
+export function getCompatibleUnits(baseUnitCode, baseUnitType, allUnits = []) {
+  if (!baseUnitCode) return allUnits;
+  const code = String(baseUnitCode).toUpperCase();
+  if (baseUnitType === 'WEIGHT' && WEIGHT_FACTORS[code]) {
+    return allUnits.filter((u) => WEIGHT_FACTORS[String(u.code).toUpperCase()]);
+  }
+  if (baseUnitType === 'VOLUME' && VOLUME_FACTORS[code]) {
+    return allUnits.filter((u) => VOLUME_FACTORS[String(u.code).toUpperCase()]);
+  }
+  return allUnits.filter((u) => String(u.code).toUpperCase() === code);
+}
+
+export function getClientConversionFactor(fromCode, toCode) {
+  if (!fromCode || !toCode) return 1;
+  const from = String(fromCode).toUpperCase();
+  const to = String(toCode).toUpperCase();
+  if (from === to) return 1;
+  if (WEIGHT_FACTORS[from] && WEIGHT_FACTORS[to]) {
+    return WEIGHT_FACTORS[from] / WEIGHT_FACTORS[to];
+  }
+  if (VOLUME_FACTORS[from] && VOLUME_FACTORS[to]) {
+    return VOLUME_FACTORS[from] / VOLUME_FACTORS[to];
+  }
+  return null;
 }

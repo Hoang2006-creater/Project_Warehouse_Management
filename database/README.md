@@ -11,7 +11,12 @@ database/
 │   ├── V2__add_google_authentication.sql     # Nullable password_hash + bảng user_identities
 │   ├── V3__create_business_types_and_stores.sql  # Bảng business_types, stores (onboarding)
 │   ├── V4__create_units_categories_products.sql  # Bảng units, categories, products (soft delete)
-│   └── V5__seed_business_types_and_units.sql     # Dữ liệu mặc định 11 loại hình & 20 đơn vị tính
+│   ├── V5__seed_business_types_and_units.sql     # Dữ liệu mặc định 11 loại hình & 20 đơn vị tính
+│   ├── V6__create_ingredients.sql                # Bảng code_sequences, ingredients & products.minimum_stock
+│   ├── V7__create_inventory_tables.sql           # Bảng inventories (single source of truth tồn & giá vốn)
+│   ├── V8__create_stock_receipts.sql             # Bảng stock_receipts & stock_receipt_items (snapshot)
+│   ├── V9__create_inventory_movements.sql        # Bảng inventory_movements (sổ cái biến động bất biến)
+│   └── V10__enhance_stock_receipts_and_unit_conversions.sql # Chiết khấu, thanh toán, idempotency & unit_conversions
 ├── seeds/                                    # Dữ liệu mẫu phát triển (chạy thủ công, KHÔNG auto-run)
 │   └── dev_sample_users.sql
 ├── queries/                                  # Câu truy vấn kiểm tra & vận hành
@@ -35,7 +40,7 @@ docker compose up -d mysql
 - **Host:** `127.0.0.1` · **Port:** `3309` · **Schema:** `so_quay` · **User/Pass:** theo `.env`.
 
 ## 4. Quy tắc an toàn dữ liệu & Tạo Migration mới
-- Tạo file mới theo chuẩn `V<version>__<mo_ta>.sql` (ví dụ `V6__...sql`).
-- **Tuyệt đối không sửa** migration `V1`–`V5` đã áp dụng (giữ nguyên Flyway checksum).
+- Tạo file mới theo chuẩn `V<version>__<mo_ta>.sql` (ví dụ `V11__...sql`).
+- **Tuyệt đối không sửa** migration `V1`–`V10` đã áp dụng (giữ nguyên Flyway checksum).
 - Không chạy `docker compose down -v`, `docker system prune --volumes` hay `flyway clean`.
 - Xem sơ đồ bảng chi tiết tại [diagrams/erd.md](diagrams/erd.md).

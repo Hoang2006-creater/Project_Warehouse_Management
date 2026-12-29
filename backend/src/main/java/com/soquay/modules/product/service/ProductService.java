@@ -156,6 +156,9 @@ public class ProductService {
                 .description(trimToNull(request.description()))
                 .imageUrl(trimToNull(request.imageUrl()))
                 .sellingPrice(request.sellingPrice().setScale(2, RoundingMode.HALF_UP))
+                .minimumStock(request.minimumStock() != null
+                        ? request.minimumStock().setScale(6, RoundingMode.HALF_UP)
+                        : BigDecimal.ZERO.setScale(6, RoundingMode.HALF_UP))
                 .productType(request.productType())
                 .status(request.status() != null ? request.status() : ProductStatus.ACTIVE)
                 .activeMarker(1)
@@ -180,6 +183,9 @@ public class ProductService {
         product.setDescription(trimToNull(request.description()));
         product.setImageUrl(trimToNull(request.imageUrl()));
         product.setSellingPrice(request.sellingPrice().setScale(2, RoundingMode.HALF_UP));
+        if (request.minimumStock() != null) {
+            product.setMinimumStock(request.minimumStock().setScale(6, RoundingMode.HALF_UP));
+        }
         product.setProductType(request.productType());
         if (request.status() != null) {
             product.setStatus(request.status());

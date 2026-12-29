@@ -8,6 +8,7 @@ import {
   CreditCard,
   FolderTree,
   HelpCircle,
+  History,
   Landmark,
   LayoutDashboard,
   LogOut,
@@ -48,9 +49,10 @@ const NAV_GROUPS = [
     items: [
       { label: 'Sản phẩm', icon: Coffee, path: AUTH_ROUTES.PRODUCTS },
       { label: 'Danh mục', icon: FolderTree, path: AUTH_ROUTES.CATEGORIES },
-      { label: 'Nguyên liệu', icon: Bean },
-      { label: 'Quản lý kho', icon: Boxes },
-      { label: 'Nhập hàng', icon: Truck },
+      { label: 'Nguyên liệu', icon: Bean, path: AUTH_ROUTES.INGREDIENTS },
+      { label: 'Quản lý kho', icon: Boxes, path: AUTH_ROUTES.INVENTORY, exact: true },
+      { label: 'Nhập kho', icon: Truck, path: AUTH_ROUTES.STOCK_RECEIPTS },
+      { label: 'Lịch sử kho', icon: History, path: AUTH_ROUTES.INVENTORY_HISTORY },
     ],
   },
   {
@@ -102,12 +104,12 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
     }
   };
 
-  const isRouteActive = (path) => {
-    if (!path) return false;
-    if (path === AUTH_ROUTES.DASHBOARD) {
-      return location.pathname === AUTH_ROUTES.DASHBOARD;
+  const isRouteActive = (item) => {
+    if (!item?.path) return false;
+    if (item.exact || item.path === AUTH_ROUTES.DASHBOARD) {
+      return location.pathname === item.path;
     }
-    return location.pathname === path || location.pathname.startsWith(`${path}/`);
+    return location.pathname === item.path || location.pathname.startsWith(`${item.path}/`);
   };
 
   const sidebarContent = (isMobileDrawer) => {
@@ -203,7 +205,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
                 <ul className="space-y-0.5">
                   {group.items.map((item) => {
                     const Icon = item.icon;
-                    const active = isRouteActive(item.path);
+                    const active = isRouteActive(item);
                     return (
                       <li key={item.label}>
                         <button

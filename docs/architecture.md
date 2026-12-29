@@ -13,7 +13,7 @@ flowchart LR
     Browser -->|"HTTP/HTTPS SPA + /api/*"| Nginx
     Nginx -->|"Static React JSX Bundle"| Browser
     Nginx -->|"Reverse Proxy /api/*"| Backend
-    Backend -->|"JPA + Flyway (V1..V5) JDBC"| MySQL
+    Backend -->|"JPA + Flyway (V1..V9) JDBC"| MySQL
 ```
 
 ## 2. Backend — Modular Monolith + Layered Architecture
@@ -25,15 +25,22 @@ Base package: `com.soquay`
 - `modules/user/`: `User`, `UserRole`, `UserStatus`, `UserRepository`, `UserResponse`, `UserMapper`, `UserService`.
 - `modules/businesstype/`: 11 loại hình kinh doanh (`BusinessType`) và bộ gợi ý danh mục (`SuggestedCategoryCatalog`).
 - `modules/unit/`: 20 đơn vị tính chuẩn phân nhóm `COUNT`, `WEIGHT`, `VOLUME`, `LENGTH`.
-- `modules/store/`: Quản lý cửa hàng đa hộ kinh doanh (`Store`) và quy trình Onboarding 3 bước (`StoreController`, `OnboardingController`, `StoreService`) với lưu tiến độ và chống tạo trùng cửa hàng.
+- `modules/store/`: Quản lý cửa hàng đa hộ kinh doanh (`Store`), quy trình Onboarding 3 bước và `CodeSequenceService` (sinh mã tuần tự chống trùng `NL000001`, `PNyyyyMMdd0001`).
 - `modules/category/`: Danh mục sản phẩm theo cửa hàng (soft delete, unique theo cửa hàng, chặn xóa khi còn sản phẩm, thống kê số sản phẩm không N+1).
-- `modules/product/`: Sản phẩm & bảng giá bán (tự sinh SKU không dùng `COUNT(*)`, cho phép trùng giá, tìm theo giá `/by-price`, lọc/tìm kiếm/phân trang với `@EntityGraph` tránh N+1, soft delete).
+- `modules/product/`: Sản phẩm & bảng giá bán (tự sinh SKU không dùng `COUNT(*)`, cho phép trùng giá, tìm theo giá `/by-price`, ngưỡng tồn tối thiểu `minimum_stock` cho `DIRECT_SALE`, lọc/tìm kiếm/phân trang với `@EntityGraph` tránh N+1, soft delete).
+- `modules/ingredient/`: Quản lý nguyên liệu theo cửa hàng (CRUD, soft delete chặn khi còn tồn > 0, khóa đổi đơn vị gốc khi đã có lịch sử nhập kho, lọc/phân trang kèm tồn kho & giá vốn hiện tại).
+- `modules/inventory/`: Tổng quan tồn kho hợp nhất (Nguyên liệu + Sản phẩm `DIRECT_SALE`), KPI tổng giá trị tồn, cảnh báo ngưỡng tối thiểu (`IN_STOCK` / `LOW_STOCK` / `OUT_OF_STOCK`), `AverageCostService` (tính giá vốn bình quân gia quyền `BigDecimal`) và `UnitConversionService` (`kg↔g`, `lạng↔g`, `lít↔ml`).
+- `modules/stockreceipt/`: Quản lý phiếu nhập kho (`DRAFT` / `CONFIRMED` / `CANCELLED`), tính lại thành tiền & tổng tiền tại Backend, xác nhận giao dịch nguyên tử `@Transactional` với khóa `PESSIMISTIC_WRITE` theo thứ tự xác định (chống double-confirm, lost update & deadlock).
+- `modules/inventorymovement/`: Sổ cái biến động tồn kho bất biến (`STOCK_IN`), tự động ghi nhận khi xác nhận phiếu nhập, hỗ trợ lọc theo mặt hàng, phiếu, khoảng ngày và phân trang.
 
 ## 3. Frontend — Feature-based React JSX Architecture
 - `src/features/auth/`: Login/Register (Email + Google Identity Services Singleton `googleIdentityService.js`), Zustand `authStore` với `sessionEpoch` chống race-condition khi logout.
 - `src/features/onboarding/`: 3 bước thiết lập cửa hàng (`/onboarding/store`, `/onboarding/business-type`, `/onboarding/categories`), `OnboardingGuard` điều hướng thông minh không tạo vòng lặp redirect.
 - `src/features/products/`: Quản lý sản phẩm (`/products`, `/products/create`, `/products/:id/edit`), cảnh báo trùng giá QR chung không chặn lưu, chỉnh giá nhanh, quản lý danh mục (`/categories`).
-- `src/components/layout/`: `DashboardLayout`, `Sidebar`, `Header`, `MobileBottomNav` hiển thị thông tin cửa hàng thực tế.
+- `src/features/ingredients/`: Quản lý nguyên liệu (`/ingredients`) theo Stitch `NH3-18` & `M18` (4 KPI cards, modal tạo/sửa, xem chi tiết, khóa đơn vị khi đã có lịch sử nhập, chặn xóa khi còn tồn).
+- `src/features/inventory/`: Tổng quan tồn kho (`/inventory` — Stitch `NH4-20`), Danh sách & Tạo/Sửa/Chi tiết phiếu nhập kho (`/inventory/receipts`, `/create`, `/:id`, `/:id/edit` — Stitch `NH4-21`) kèm quy đổi đơn vị trực quan và Confirm Dialog xác nhận, Lịch sử biến động kho (`/inventory/history` — Stitch `NH4-23`).
+- `src/features/dashboard/`: Dashboard hiển thị tổng giá trị tồn kho thực tế, số mặt hàng sắp hết/hết hàng, danh sách cảnh báo tồn kho thấp và nút Nhập kho nhanh.
+- `src/components/layout/`: `DashboardLayout`, `Sidebar`, `Header`, `MobileBottomNav` kết nối đầy đủ menu thực tế của T03 & T04.
 
 ## 4. Cách ly dữ liệu đa cửa hàng & Bảo mật
 1. Mọi API nghiệp vụ lấy `ownerId` từ JWT (`@AuthenticationPrincipal UserPrincipal`), tuyệt đối không tin `ownerId` gửi từ Frontend.

@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { authApi } from '@/features/auth/api/authApi';
 import { useAuthStore } from '@/features/auth/store/authStore';
+import { inventoryApi } from '@/features/inventory/api/inventoryApi';
 import { onboardingApi } from '@/features/onboarding/api/onboardingApi';
 import { categoryApi } from '@/features/products/api/categoryApi';
 import { productApi } from '@/features/products/api/productApi';
@@ -62,6 +63,24 @@ vi.mock('@/features/products/api/categoryApi', () => ({
 vi.mock('@/features/products/api/unitApi', () => ({
   unitApi: {
     list: vi.fn(),
+  },
+}));
+
+vi.mock('@/features/inventory/api/inventoryApi', () => ({
+  inventoryApi: {
+    listInventory: vi.fn(),
+    getInventoryById: vi.fn(),
+    getSummary: vi.fn(),
+    getLowStock: vi.fn(),
+    getInventoryMovements: vi.fn(),
+    listReceipts: vi.fn(),
+    getReceiptById: vi.fn(),
+    createReceipt: vi.fn(),
+    updateReceipt: vi.fn(),
+    confirmReceipt: vi.fn(),
+    cancelReceipt: vi.fn(),
+    listMovements: vi.fn(),
+    getMovementById: vi.fn(),
   },
 }));
 
@@ -125,6 +144,22 @@ describe('Sổ Quầy T03 — Onboarding, Categories & Products (JSX)', () => {
         { id: 101, name: 'Cà phê', sortOrder: 1, status: 'ACTIVE', productCount: 3 },
         { id: 102, name: 'Trà', sortOrder: 2, status: 'ACTIVE', productCount: 0 },
       ],
+    });
+    vi.mocked(inventoryApi.getSummary).mockResolvedValue({
+      success: true,
+      data: {
+        totalItems: 0,
+        productCount: 0,
+        ingredientCount: 0,
+        totalInventoryValue: 0,
+        inStockCount: 0,
+        lowStockCount: 0,
+        outOfStockCount: 0,
+      },
+    });
+    vi.mocked(inventoryApi.getLowStock).mockResolvedValue({
+      success: true,
+      data: [],
     });
   });
 

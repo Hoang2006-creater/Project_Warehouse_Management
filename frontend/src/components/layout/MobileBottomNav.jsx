@@ -1,6 +1,5 @@
-import { Coffee, CreditCard, FolderTree, LayoutDashboard, MoreHorizontal } from 'lucide-react';
+import { Boxes, Coffee, LayoutDashboard, MoreHorizontal, Truck } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { AUTH_ROUTES } from '@/utils/constants';
 
@@ -9,8 +8,14 @@ export function MobileBottomNav({ onOpenMoreMenu }) {
   const location = useLocation();
 
   const isDashboard = location.pathname === AUTH_ROUTES.DASHBOARD;
-  const isProducts = location.pathname.startsWith(AUTH_ROUTES.PRODUCTS);
-  const isCategories = location.pathname.startsWith(AUTH_ROUTES.CATEGORIES);
+  const isProducts =
+    location.pathname.startsWith(AUTH_ROUTES.PRODUCTS) ||
+    location.pathname.startsWith(AUTH_ROUTES.CATEGORIES);
+  const isInventory =
+    location.pathname === AUTH_ROUTES.INVENTORY ||
+    location.pathname.startsWith(AUTH_ROUTES.INGREDIENTS) ||
+    location.pathname.startsWith(AUTH_ROUTES.INVENTORY_HISTORY);
+  const isReceipts = location.pathname.startsWith(AUTH_ROUTES.STOCK_RECEIPTS);
 
   return (
     <nav
@@ -44,25 +49,28 @@ export function MobileBottomNav({ onOpenMoreMenu }) {
       <div className="-mt-5 flex flex-col items-center justify-end">
         <button
           type="button"
-          aria-label="Bán hàng POS"
-          onClick={() => toast.info('Chức năng "Bán hàng tại quầy POS" sẽ triển khai ở giai đoạn sau.')}
-          className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-on-primary shadow-md transition-transform active:scale-95"
+          aria-label="Nhập kho nhanh"
+          onClick={() => navigate(AUTH_ROUTES.STOCK_RECEIPTS_CREATE)}
+          className={cn(
+            'flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-on-primary shadow-md transition-transform active:scale-95',
+            isReceipts && 'ring-2 ring-primary/30'
+          )}
         >
-          <CreditCard className="h-5 w-5" />
+          <Truck className="h-5 w-5" />
         </button>
-        <span className="mt-1 text-[11px] font-semibold text-on-surface">Bán hàng</span>
+        <span className="mt-1 text-[11px] font-semibold text-on-surface">Nhập kho</span>
       </div>
 
       <button
         type="button"
-        onClick={() => navigate(AUTH_ROUTES.CATEGORIES)}
+        onClick={() => navigate(AUTH_ROUTES.INVENTORY)}
         className={cn(
           'flex min-h-[44px] flex-col items-center justify-center gap-1 text-[11px]',
-          isCategories ? 'font-semibold text-primary' : 'text-on-surface-variant'
+          isInventory ? 'font-semibold text-primary' : 'text-on-surface-variant'
         )}
       >
-        <FolderTree className="h-5 w-5" />
-        <span>Danh mục</span>
+        <Boxes className="h-5 w-5" />
+        <span>Tồn kho</span>
       </button>
 
       <button

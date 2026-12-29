@@ -60,6 +60,7 @@ export function ProductFormPage() {
       productType: PRODUCT_TYPES.DIRECT_SALE,
       status: CATALOG_STATUS.ACTIVE,
       imageUrl: '',
+      minimumStock: '0',
       description: '',
     },
   });
@@ -75,6 +76,10 @@ export function ProductFormPage() {
         productType: existingProduct.productType || PRODUCT_TYPES.DIRECT_SALE,
         status: existingProduct.status || CATALOG_STATUS.ACTIVE,
         imageUrl: existingProduct.imageUrl || '',
+        minimumStock:
+          existingProduct.minimumStock !== null && existingProduct.minimumStock !== undefined
+            ? String(Number(existingProduct.minimumStock))
+            : '0',
         description: existingProduct.description || '',
       });
     }
@@ -82,6 +87,7 @@ export function ProductFormPage() {
 
   const sellingPriceText = watch('sellingPriceText');
   const imageUrlValue = watch('imageUrl');
+  const productTypeValue = watch('productType');
 
   useEffect(() => {
     setImgError(false);
@@ -106,6 +112,7 @@ export function ProductFormPage() {
       categoryId: values.categoryId ? Number(values.categoryId) : null,
       unitId: Number(values.unitId),
       sellingPrice: numericPrice,
+      minimumStock: values.minimumStock ? Number(values.minimumStock) : 0,
       productType: values.productType,
       status: values.status,
       imageUrl: values.imageUrl?.trim() || null,
@@ -299,6 +306,30 @@ export function ProductFormPage() {
                   </option>
                 </select>
               </div>
+
+              {productTypeValue === PRODUCT_TYPES.DIRECT_SALE && (
+                <div>
+                  <Label htmlFor="product-min-stock" className="mb-1.5">
+                    Ngưỡng tồn tối thiểu (cảnh báo sắp hết)
+                  </Label>
+                  <Input
+                    id="product-min-stock"
+                    type="number"
+                    step="any"
+                    min={0}
+                    placeholder="VD: 10"
+                    disabled={isSubmitting}
+                    hasError={Boolean(errors.minimumStock)}
+                    className="h-11 tabular-nums"
+                    {...register('minimumStock')}
+                  />
+                  {errors.minimumStock && (
+                    <p className="mt-1 text-label-sm text-error" role="alert">
+                      {errors.minimumStock.message}
+                    </p>
+                  )}
+                </div>
+              )}
 
               <div className="sm:col-span-2">
                 <Label htmlFor="product-description" className="mb-1.5">

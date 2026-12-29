@@ -11,6 +11,17 @@ function resolvePageTitle(pathname) {
   if (pathname === AUTH_ROUTES.PRODUCTS_CREATE) return 'Thêm sản phẩm';
   if (pathname.startsWith('/products/') && pathname.endsWith('/edit')) return 'Chỉnh sửa sản phẩm';
   if (pathname === AUTH_ROUTES.CATEGORIES) return 'Quản lý danh mục';
+  if (pathname === AUTH_ROUTES.INGREDIENTS) return 'Quản lý nguyên liệu';
+  if (pathname === AUTH_ROUTES.INVENTORY) return 'Tổng quan tồn kho';
+  if (pathname === AUTH_ROUTES.STOCK_RECEIPTS) return 'Phiếu nhập kho';
+  if (pathname === AUTH_ROUTES.STOCK_RECEIPTS_CREATE) return 'Tạo phiếu nhập kho';
+  if (pathname.startsWith('/inventory/receipts/') && pathname.endsWith('/edit')) {
+    return 'Chỉnh sửa phiếu nhập';
+  }
+  if (pathname.startsWith('/inventory/receipts/')) return 'Chi tiết phiếu nhập';
+  if (pathname === AUTH_ROUTES.INVENTORY_HISTORY || pathname === AUTH_ROUTES.INVENTORY_MOVEMENTS) {
+    return 'Lịch sử biến động kho';
+  }
   return 'Tổng quan';
 }
 

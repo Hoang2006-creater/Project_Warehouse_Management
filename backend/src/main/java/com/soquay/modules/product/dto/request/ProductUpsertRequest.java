@@ -37,6 +37,9 @@ public record ProductUpsertRequest(
         String imageUrl,
 
         @Size(max = 5000, message = "Mô tả không vượt quá 5000 ký tự")
-        String description
+        String description,
+
+        @DecimalMin(value = "0.00", message = "Ngưỡng tồn tối thiểu không được âm")
+        BigDecimal minimumStock
 ) {
 }

@@ -7,6 +7,7 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import { authApi } from '@/features/auth/api/authApi';
 import { __resetGoogleIdentityServiceForTests } from '@/features/auth/services/googleIdentityService';
 import { useAuthStore } from '@/features/auth/store/authStore';
+import { inventoryApi } from '@/features/inventory/api/inventoryApi';
 import { onboardingApi } from '@/features/onboarding/api/onboardingApi';
 import { useSessionRestore } from '@/hooks/useSessionRestore';
 import { AppRouter } from '@/routes/AppRouter';
@@ -33,6 +34,24 @@ vi.mock('@/features/onboarding/api/onboardingApi', () => ({
     complete: vi.fn(),
     getBusinessTypes: vi.fn(),
     getSuggestedCategories: vi.fn(),
+  },
+}));
+
+vi.mock('@/features/inventory/api/inventoryApi', () => ({
+  inventoryApi: {
+    listInventory: vi.fn(),
+    getInventoryById: vi.fn(),
+    getSummary: vi.fn(),
+    getLowStock: vi.fn(),
+    getInventoryMovements: vi.fn(),
+    listReceipts: vi.fn(),
+    getReceiptById: vi.fn(),
+    createReceipt: vi.fn(),
+    updateReceipt: vi.fn(),
+    confirmReceipt: vi.fn(),
+    cancelReceipt: vi.fn(),
+    listMovements: vi.fn(),
+    getMovementById: vi.fn(),
   },
 }));
 
@@ -93,6 +112,24 @@ describe('Sổ Quầy Authentication & Routing (JSX)', () => {
         categoryCount: 2,
         productCount: 3,
       },
+    });
+    vi.mocked(inventoryApi.getSummary).mockResolvedValue({
+      success: true,
+      message: 'OK',
+      data: {
+        totalItems: 0,
+        productCount: 0,
+        ingredientCount: 0,
+        totalInventoryValue: 0,
+        inStockCount: 0,
+        lowStockCount: 0,
+        outOfStockCount: 0,
+      },
+    });
+    vi.mocked(inventoryApi.getLowStock).mockResolvedValue({
+      success: true,
+      message: 'OK',
+      data: [],
     });
     window.google = {
       accounts: {

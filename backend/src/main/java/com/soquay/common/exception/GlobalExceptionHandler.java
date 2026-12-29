@@ -93,6 +93,14 @@ public class GlobalExceptionHandler {
                             "Mã SKU đã tồn tại trong cửa hàng",
                             Map.of("sku", "Mã SKU đã tồn tại trong cửa hàng")));
         }
+        if (lower.contains("uq_ingredients_store_active_code")) {
+            return ResponseEntity
+                    .status(HttpStatus.CONFLICT)
+                    .body(ApiResponse.error(
+                            ErrorCode.INGREDIENT_CODE_ALREADY_EXISTS,
+                            "Mã nguyên liệu đã tồn tại trong cửa hàng",
+                            Map.of("code", "Mã nguyên liệu đã tồn tại trong cửa hàng")));
+        }
 
         log.warn("Data integrity violation encountered");
         return ResponseEntity

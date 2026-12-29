@@ -1,21 +1,27 @@
 import {
+  AlertTriangle,
   ArrowRight,
+  Bean,
   Boxes,
   Calendar,
   Clock,
   Coffee,
   FolderTree,
+  History,
   Landmark,
   LogOut,
   Mail,
   MapPin,
   MonitorSmartphone,
   PackagePlus,
+  PackageX,
   Phone,
   Plus,
   ShieldCheck,
   Sparkles,
   Store,
+  Truck,
+  Wallet,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -25,12 +31,18 @@ import { Button } from '@/components/ui/button';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { useCurrentUserQuery, useLogoutMutation } from '@/features/auth/hooks/useAuth';
 import { useAuthStore } from '@/features/auth/store/authStore';
+import { useInventorySummaryQuery, useLowStockQuery } from '@/features/inventory/hooks/useInventory';
 import { useOnboardingStatusQuery } from '@/features/onboarding/hooks/useOnboarding';
-import { AUTH_ROUTES } from '@/utils/constants';
+import { AUTH_ROUTES, STOCK_LEVEL_STATUS } from '@/utils/constants';
 import {
+  formatInventoryItemTypeLabel,
+  formatQuantity,
   formatRoleLabel,
   formatShortDayMonth,
+  formatStockLevelLabel,
+  formatUnitCost,
   formatVietnamDateTime,
+  formatVnd,
   getFirstName,
   getInitials,
   getVietnameseGreeting,
@@ -38,20 +50,20 @@ import {
 
 const UPCOMING_MODULES = [
   {
-    title: 'Bán hàng tại quầy (POS) & Đơn hàng',
+    title: 'Công thức định lượng & Tự động trừ kho',
     description:
-      'Tạo đơn nhanh, quản lý giỏ hàng, lịch sử đơn hàng và đồng bộ trạng thái thanh toán theo thời gian thực.',
+      'Khai báo định lượng nguyên liệu cho sản phẩm pha chế và tự động trừ kho nguyên liệu khi bán hàng.',
+    icon: Bean,
+    badge: 'T05 · Sắp triển khai',
+    accentClass: 'bg-tertiary-fixed/70 text-tertiary',
+  },
+  {
+    title: 'Bán hàng tại quầy (POS) & Doanh thu',
+    description:
+      'Tạo đơn nhanh, tính lãi gộp từ giá vốn bình quân thực tế và theo dõi báo cáo doanh thu, lợi nhuận.',
     icon: MonitorSmartphone,
     badge: 'Sắp triển khai',
     accentClass: 'bg-primary-fixed/40 text-primary',
-  },
-  {
-    title: 'Quản lý kho & Nguyên liệu',
-    description:
-      'Theo dõi tồn kho thực tế, công thức định lượng nguyên liệu, phiếu nhập xuất kho và tự động trừ kho sau khi bán.',
-    icon: Boxes,
-    badge: 'Sắp triển khai',
-    accentClass: 'bg-tertiary-fixed/70 text-tertiary',
   },
   {
     title: 'Thanh toán VietQR & Đối soát SePay',
@@ -62,7 +74,7 @@ const UPCOMING_MODULES = [
     accentClass: 'bg-primary-fixed/40 text-on-primary-fixed-variant',
   },
   {
-    title: 'Trợ lý kinh doanh AI',
+    title: 'Trợ lý kinh doanh & Dự báo tồn kho AI',
     description:
       'Dự báo nguyên liệu sắp hết, phân tích xu hướng sản phẩm bán chạy và đề xuất số lượng cần nhập hàng.',
     icon: Sparkles,
@@ -76,12 +88,19 @@ export function DashboardPage() {
   const storeUser = useAuthStore((s) => s.user);
   const { data: liveUser } = useCurrentUserQuery();
   const { data: onboardingStatus } = useOnboardingStatusQuery();
+  const { data: inventorySummary, isLoading: summaryLoading } = useInventorySummaryQuery();
+  const { data: lowStockItems = [], isLoading: lowStockLoading } = useLowStockQuery(5);
   const logoutMutation = useLogoutMutation();
 
   const user = liveUser ?? storeUser;
   const store = onboardingStatus?.store;
   const categoryCount = onboardingStatus?.categoryCount ?? 0;
   const productCount = onboardingStatus?.productCount ?? 0;
+
+  const totalInventoryValue = inventorySummary?.totalInventoryValue ?? 0;
+  const totalManagedItems = inventorySummary?.totalItems ?? 0;
+  const lowStockCount = inventorySummary?.lowStockCount ?? 0;
+  const outOfStockCount = inventorySummary?.outOfStockCount ?? 0;
 
   const handleLogout = async () => {
     try {
@@ -122,6 +141,16 @@ export function DashboardPage() {
 
             <Button
               type="button"
+              onClick={() => navigate(AUTH_ROUTES.STOCK_RECEIPTS_CREATE)}
+              className="h-10 rounded-[10px]"
+            >
+              <Truck className="h-4 w-4" />
+              <span>Nhập kho nhanh</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
               onClick={() => navigate(AUTH_ROUTES.PRODUCTS_CREATE)}
               className="h-10 rounded-[10px]"
             >
@@ -141,6 +170,98 @@ export function DashboardPage() {
             </Button>
           </div>
         </div>
+      </section>
+
+      {/* Real Inventory KPI Row */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <button
+          type="button"
+          onClick={() => navigate(AUTH_ROUTES.INVENTORY)}
+          className="flex flex-col justify-between rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 text-left shadow-sm transition-colors hover:border-primary/50"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-label-md text-on-surface-variant">Tổng giá trị tồn kho</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-fixed/50 text-primary">
+              <Wallet className="h-4 w-4" />
+            </span>
+          </div>
+          {summaryLoading ? (
+            <div className="mt-3 h-8 w-36 animate-pulse rounded-lg bg-surface-container-low" />
+          ) : (
+            <p className="mt-3 text-headline-lg font-bold tabular-nums text-primary">
+              {formatVnd(totalInventoryValue)}
+            </p>
+          )}
+          <p className="mt-1 text-label-sm text-outline">
+            Tính theo giá vốn bình quân gia quyền
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate(AUTH_ROUTES.INVENTORY)}
+          className="flex flex-col justify-between rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 text-left shadow-sm transition-colors hover:border-tertiary/50"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-label-md text-on-surface-variant">Mặt hàng đang quản lý</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-tertiary-fixed/70 text-tertiary">
+              <Boxes className="h-4 w-4" />
+            </span>
+          </div>
+          {summaryLoading ? (
+            <div className="mt-3 h-8 w-20 animate-pulse rounded-lg bg-surface-container-low" />
+          ) : (
+            <p className="mt-3 text-headline-lg font-bold tabular-nums text-on-surface">
+              {totalManagedItems}
+            </p>
+          )}
+          <p className="mt-1 text-label-sm text-outline">
+            {inventorySummary?.ingredientCount ?? 0} nguyên liệu ·{' '}
+            {inventorySummary?.directSaleProductCount ?? 0} SP bán trực tiếp
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate(AUTH_ROUTES.INVENTORY)}
+          className="flex flex-col justify-between rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 text-left shadow-sm transition-colors hover:border-amber-400"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-label-md text-on-surface-variant">Mặt hàng sắp hết</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+              <AlertTriangle className="h-4 w-4" />
+            </span>
+          </div>
+          {summaryLoading ? (
+            <div className="mt-3 h-8 w-16 animate-pulse rounded-lg bg-surface-container-low" />
+          ) : (
+            <p className="mt-3 text-headline-lg font-bold tabular-nums text-amber-700">
+              {lowStockCount}
+            </p>
+          )}
+          <p className="mt-1 text-label-sm text-outline">Tồn kho nhỏ hơn hoặc bằng ngưỡng tối thiểu</p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate(AUTH_ROUTES.INVENTORY)}
+          className="flex flex-col justify-between rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 text-left shadow-sm transition-colors hover:border-error/50"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-label-md text-on-surface-variant">Mặt hàng đã hết</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-error-container/70 text-error">
+              <PackageX className="h-4 w-4" />
+            </span>
+          </div>
+          {summaryLoading ? (
+            <div className="mt-3 h-8 w-16 animate-pulse rounded-lg bg-surface-container-low" />
+          ) : (
+            <p className="mt-3 text-headline-lg font-bold tabular-nums text-error">
+              {outOfStockCount}
+            </p>
+          )}
+          <p className="mt-1 text-label-sm text-outline">Cần nhập bổ sung để duy trì hoạt động</p>
+        </button>
       </section>
 
       {/* Store Profile & Real Catalog Summary Cards */}
@@ -185,11 +306,11 @@ export function DashboardPage() {
 
         <div className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-sm lg:col-span-2">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-headline-sm text-on-surface">Tổng quan danh mục &amp; bảng giá</h2>
+            <h2 className="text-headline-sm text-on-surface">Danh mục &amp; Lối tắt nghiệp vụ</h2>
             <Badge variant="primary">Dữ liệu thực tế</Badge>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <button
               type="button"
               onClick={() => navigate(AUTH_ROUTES.PRODUCTS)}
@@ -198,13 +319,13 @@ export function DashboardPage() {
               <div>
                 <p className="flex items-center gap-1.5 text-label-sm text-outline">
                   <Coffee className="h-4 w-4 text-primary" />
-                  Sản phẩm hiện có
+                  Sản phẩm
                 </p>
                 <p className="mt-1 text-display-lg-mobile font-bold tabular-nums text-on-surface">
                   {productCount}
                 </p>
               </div>
-              <ArrowRight className="h-5 w-5 text-primary" />
+              <ArrowRight className="h-4 w-4 text-primary" />
             </button>
 
             <button
@@ -215,13 +336,30 @@ export function DashboardPage() {
               <div>
                 <p className="flex items-center gap-1.5 text-label-sm text-outline">
                   <FolderTree className="h-4 w-4 text-tertiary" />
-                  Danh mục sản phẩm
+                  Danh mục
                 </p>
                 <p className="mt-1 text-display-lg-mobile font-bold tabular-nums text-on-surface">
                   {categoryCount}
                 </p>
               </div>
-              <ArrowRight className="h-5 w-5 text-tertiary" />
+              <ArrowRight className="h-4 w-4 text-tertiary" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate(AUTH_ROUTES.INGREDIENTS)}
+              className="flex items-center justify-between rounded-xl border border-outline-variant/60 bg-surface-bright p-4 text-left transition-colors hover:border-primary/50 hover:bg-primary-fixed/15"
+            >
+              <div>
+                <p className="flex items-center gap-1.5 text-label-sm text-outline">
+                  <Bean className="h-4 w-4 text-secondary" />
+                  Nguyên liệu
+                </p>
+                <p className="mt-1 text-display-lg-mobile font-bold tabular-nums text-on-surface">
+                  {inventorySummary?.ingredientCount ?? 0}
+                </p>
+              </div>
+              <ArrowRight className="h-4 w-4 text-secondary" />
             </button>
           </div>
 
@@ -240,6 +378,158 @@ export function DashboardPage() {
             </div>
           </dl>
         </div>
+      </section>
+
+      {/* Real Low-Stock & Out-of-Stock Alert List */}
+      <section className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-sm">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/40 pb-4">
+          <div>
+            <h2 className="text-headline-sm text-on-surface">
+              Cảnh báo nguyên liệu &amp; hàng hóa sắp hết
+            </h2>
+            <p className="mt-0.5 text-body-md text-on-surface-variant">
+              Theo dõi các mặt hàng có tồn kho bằng 0 hoặc thấp hơn ngưỡng tối thiểu để chủ động nhập
+              kho.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => navigate(AUTH_ROUTES.INVENTORY_HISTORY)}
+            >
+              <History className="h-4 w-4" />
+              <span>Lịch sử kho</span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => navigate(AUTH_ROUTES.STOCK_RECEIPTS_CREATE)}
+            >
+              <Truck className="h-4 w-4" />
+              <span>Tạo phiếu nhập</span>
+            </Button>
+          </div>
+        </div>
+
+        {lowStockLoading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((idx) => (
+              <div key={idx} className="h-14 animate-pulse rounded-xl bg-surface-container-low" />
+            ))}
+          </div>
+        ) : lowStockItems.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-outline-variant/70 bg-surface-bright px-6 py-8 text-center">
+            <Boxes className="h-8 w-8 text-primary" />
+            <p className="text-title-md text-on-surface">
+              {totalManagedItems === 0
+                ? 'Chưa có mặt hàng nào được theo dõi tồn kho'
+                : 'Tất cả mặt hàng đang ở mức tồn kho an toàn'}
+            </p>
+            <p className="max-w-md text-body-md text-on-surface-variant">
+              {totalManagedItems === 0
+                ? 'Hãy thêm nguyên liệu hoặc sản phẩm bán trực tiếp rồi tạo phiếu nhập kho đầu tiên.'
+                : 'Bạn vẫn có thể xem tổng quan kho hoặc tạo phiếu nhập mới bất cứ lúc nào.'}
+            </p>
+            <div className="mt-2 flex flex-wrap justify-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => navigate(AUTH_ROUTES.INGREDIENTS)}
+              >
+                <Bean className="h-4 w-4" />
+                <span>Quản lý nguyên liệu</span>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => navigate(AUTH_ROUTES.INVENTORY)}
+              >
+                <span>Xem tổng quan kho</span>
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="divide-y divide-outline-variant/40">
+            {lowStockItems.map((item) => {
+              const isOut = item.stockStatus === STOCK_LEVEL_STATUS.OUT_OF_STOCK;
+              const targetItemId = item.ingredientId || item.productId;
+              return (
+                <div
+                  key={`${item.itemType}-${targetItemId}`}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate text-title-md text-on-surface">{item.itemName}</span>
+                      <span className="rounded bg-surface-container-low px-1.5 py-0.5 font-mono text-[11px] text-on-surface-variant">
+                        {item.itemCode}
+                      </span>
+                      <span
+                        className={
+                          isOut
+                            ? 'rounded-full bg-error-container/70 px-2.5 py-0.5 text-[11px] font-semibold text-error'
+                            : 'rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800'
+                        }
+                      >
+                        {formatStockLevelLabel(item.stockStatus)}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-label-sm text-outline">
+                      {formatInventoryItemTypeLabel(item.itemType)} · Ngưỡng tối thiểu:{' '}
+                      <span className="font-medium tabular-nums text-on-surface-variant">
+                        {formatQuantity(item.minimumStock)} {item.unitName}
+                      </span>
+                      {Number(item.averageCost) > 0 && (
+                        <>
+                          {' '}
+                          · Giá vốn:{' '}
+                          <span className="font-medium tabular-nums text-on-surface-variant">
+                            {formatUnitCost(item.averageCost)}/{item.unitSymbol || item.unitName}
+                          </span>
+                        </>
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <div className="text-right">
+                      <p
+                        className={
+                          isOut
+                            ? 'text-title-md font-bold tabular-nums text-error'
+                            : 'text-title-md font-bold tabular-nums text-amber-700'
+                        }
+                      >
+                        {formatQuantity(item.quantity)} {item.unitSymbol || item.unitName}
+                      </p>
+                      <p className="text-[11px] text-outline">Tồn hiện tại</p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        navigate(AUTH_ROUTES.STOCK_RECEIPTS_CREATE, {
+                          state: {
+                            preselect: {
+                              itemType: item.itemType,
+                              id: targetItemId,
+                            },
+                          },
+                        })
+                      }
+                    >
+                      Nhập kho
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Case 4: Empty State when store has 0 products */}
@@ -272,19 +562,19 @@ export function DashboardPage() {
         </section>
       )}
 
-      {/* Upcoming Modules (No Fake Revenue/Inventory Numbers) */}
+      {/* Upcoming Modules (No Fake Revenue/Profit/AI Numbers) */}
       <section className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-sm">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/40 pb-4">
           <div>
             <h2 className="text-headline-md text-on-surface">Các phân hệ nghiệp vụ sắp ra mắt</h2>
             <p className="mt-1 text-body-md text-on-surface-variant">
-              Các phân hệ bán hàng POS, tồn kho nguyên liệu, đối soát SePay và AI sẽ được triển khai
-              ở các giai đoạn tiếp theo.
+              Các phân hệ công thức định lượng, bán hàng POS, doanh thu, đối soát SePay và AI sẽ được
+              triển khai ở các giai đoạn tiếp theo.
             </p>
           </div>
           <Badge variant="outline">
             <Store className="mr-1 h-3.5 w-3.5" />
-            Đã sẵn sàng bảng giá
+            Đã sẵn sàng kho &amp; bảng giá
           </Badge>
         </div>
 

@@ -69,6 +69,10 @@ public class Product extends BaseEntity {
     @Column(name = "selling_price", nullable = false, precision = 19, scale = 2)
     private BigDecimal sellingPrice;
 
+    @Builder.Default
+    @Column(name = "minimum_stock", nullable = false, precision = 19, scale = 6)
+    private BigDecimal minimumStock = BigDecimal.ZERO;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "product_type", nullable = false, length = 30)
     private ProductType productType;

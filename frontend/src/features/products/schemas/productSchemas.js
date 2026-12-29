@@ -32,6 +32,14 @@ export const productFormSchema = z.object({
       (val) => !val || /^https?:\/\/.+/i.test(val),
       'Đường dẫn ảnh phải bắt đầu bằng http:// hoặc https://'
     ),
+  minimumStock: z
+    .string()
+    .trim()
+    .optional()
+    .refine(
+      (val) => !val || (!Number.isNaN(Number(val)) && Number(val) >= 0),
+      'Ngưỡng tồn tối thiểu phải là số không âm'
+    ),
   description: z.string().trim().max(5000, 'Mô tả không vượt quá 5000 ký tự').optional(),
 });
 

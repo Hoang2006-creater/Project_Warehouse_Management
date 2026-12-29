@@ -26,6 +26,37 @@ export const CATALOG_STATUS = Object.freeze({
   INACTIVE: 'INACTIVE',
 });
 
+export const INVENTORY_ITEM_TYPES = Object.freeze({
+  PRODUCT: 'PRODUCT',
+  INGREDIENT: 'INGREDIENT',
+});
+
+export const STOCK_LEVEL_STATUS = Object.freeze({
+  IN_STOCK: 'IN_STOCK',
+  LOW_STOCK: 'LOW_STOCK',
+  OUT_OF_STOCK: 'OUT_OF_STOCK',
+});
+
+export const STOCK_RECEIPT_STATUS = Object.freeze({
+  DRAFT: 'DRAFT',
+  CONFIRMED: 'CONFIRMED',
+  CANCELLED: 'CANCELLED',
+});
+
+export const PAYMENT_METHODS = Object.freeze({
+  CASH: 'CASH',
+  BANK_TRANSFER: 'BANK_TRANSFER',
+  SUPPLIER_DEBT: 'SUPPLIER_DEBT',
+});
+
+export const MOVEMENT_TYPES = Object.freeze({
+  STOCK_IN: 'STOCK_IN',
+  STOCK_OUT: 'STOCK_OUT',
+  SALE: 'SALE',
+  RETURN: 'RETURN',
+  ADJUSTMENT: 'ADJUSTMENT',
+});
+
 export const AUTH_ROUTES = Object.freeze({
   ROOT: '/',
   LOGIN: '/login',
@@ -38,6 +69,14 @@ export const AUTH_ROUTES = Object.freeze({
   PRODUCTS_CREATE: '/products/create',
   PRODUCTS_EDIT: '/products/:id/edit',
   CATEGORIES: '/categories',
+  INGREDIENTS: '/ingredients',
+  INVENTORY: '/inventory',
+  STOCK_RECEIPTS: '/inventory/receipts',
+  STOCK_RECEIPTS_CREATE: '/inventory/receipts/create',
+  STOCK_RECEIPTS_DETAIL: '/inventory/receipts/:id',
+  STOCK_RECEIPTS_EDIT: '/inventory/receipts/:id/edit',
+  INVENTORY_HISTORY: '/inventory/history',
+  INVENTORY_MOVEMENTS: '/inventory/movements',
   FORBIDDEN: '/403',
 });
 

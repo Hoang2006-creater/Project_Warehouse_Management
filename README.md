@@ -2,7 +2,7 @@
 
 Hệ thống quản lý bán hàng, quản lý kho, tích hợp thanh toán QR ngân hàng (SePay) và phân tích kinh doanh bằng AI dành cho hộ kinh doanh nhỏ lẻ.
 
-> **Phạm vi hiện tại (T01 + T02 + T03):** Monorepo tách riêng `backend/`, `frontend/`, `database/`, Authentication (Email/Password + Google Identity Services OAuth 2.0 + JWT + HttpOnly Refresh Token Rotation), thiết lập cửa hàng 3 bước (Onboarding), lựa chọn loại hình kinh doanh, gợi ý danh mục, quản lý danh mục, quản lý sản phẩm & bảng giá (hỗ trợ trùng giá và cảnh báo QR chung) theo thiết kế Google Stitch.
+> **Phạm vi hiện tại (T01 + T02 + T03 + T04):** Monorepo tách riêng `backend/`, `frontend/`, `database/`, Authentication (Email/Password + Google Identity Services OAuth 2.0 + JWT + HttpOnly Refresh Token Rotation), thiết lập cửa hàng 3 bước (Onboarding), quản lý danh mục & sản phẩm bảng giá, **quản lý nguyên liệu, tồn kho, phiếu nhập kho (DRAFT/CONFIRMED/CANCELLED), quy đổi đơn vị (kg↔g, lạng↔g, lít↔ml), tính giá vốn bình quân gia quyền liên hoàn (`BigDecimal`) và lịch sử biến động kho** theo thiết kế Google Stitch.
 
 ---
 
@@ -17,9 +17,9 @@ Hệ thống quản lý bán hàng, quản lý kho, tích hợp thanh toán QR n
 
 ## 2. Kiến trúc hệ thống
 
-- **Backend:** Modular Monolith kết hợp Layered Architecture theo từng module nghiệp vụ (`com.soquay.modules.auth`, `com.soquay.modules.user`).
+- **Backend:** Modular Monolith kết hợp Layered Architecture theo từng module nghiệp vụ (`auth`, `user`, `store`, `businesstype`, `unit`, `category`, `product`, `ingredient`, `inventory`, `stockreceipt`, `inventorymovement`).
 - **Database:** Tách thành thư mục độc lập `database/` ngang hàng với `backend/` và `frontend/`. Gradle `processResources` tự động đóng gói `../database/migrations/` vào `classpath:db/migration` trong file JAR.
-- **Frontend:** Feature-based Architecture (`src/features/auth`, `src/features/dashboard`, `src/components/ui`, `src/services/axiosClient.js`).
+- **Frontend:** Feature-based Architecture (`src/features/auth`, `src/features/onboarding`, `src/features/products`, `src/features/ingredients`, `src/features/inventory`, `src/features/dashboard`, `src/components/ui`, `src/services/axiosClient.js`).
 - Xem chi tiết tại:
   - [Kiến trúc hệ thống](docs/architecture.md)
   - [Hướng dẫn Database & Flyway](database/README.md)
@@ -29,6 +29,10 @@ Hệ thống quản lý bán hàng, quản lý kho, tích hợp thanh toán QR n
   - [Tài liệu API Onboarding](docs/api/onboarding.md)
   - [Tài liệu API Categories](docs/api/categories.md)
   - [Tài liệu API Products & Units](docs/api/products.md)
+  - [Tài liệu API Ingredients](docs/api/ingredients.md)
+  - [Tài liệu API Inventory & Movements](docs/api/inventory.md)
+  - [Tài liệu API Stock Receipts](docs/api/stock-receipts.md)
+  - [Nghiệp vụ Giá vốn Bình quân & Quy đổi Đơn vị](docs/business/average-cost.md)
   - [Design System (Google Stitch)](docs/design/design-system.md)
 
 ---
@@ -199,6 +203,10 @@ Truy cập http://localhost:5173 (Vite tự động proxy `/api` tới `http://l
 | `GET/PUT/POST` | `/api/v1/onboarding/*`, `/api/v1/stores/*` | Thiết lập cửa hàng 3 bước (Onboarding) & thông tin cửa hàng |
 | `GET/POST/PUT/PATCH/DELETE` | `/api/v1/categories/*` | Quản lý danh mục sản phẩm theo cửa hàng (soft delete) |
 | `GET/POST/PUT/PATCH/DELETE` | `/api/v1/products/*`, `/api/v1/products/by-price` | Quản lý sản phẩm, bảng giá bán, tìm theo giá & phân trang |
+| `GET/POST/PUT/PATCH/DELETE` | `/api/v1/ingredients/*` | Quản lý nguyên liệu, mã tự sinh `NL000001`, ngưỡng tồn tối thiểu |
+| `GET` | `/api/v1/inventory/*`, `/summary`, `/low-stock` | Tổng quan tồn kho, KPI tổng giá trị tồn & cảnh báo sắp hết/hết hàng |
+| `GET/POST/PUT` | `/api/v1/stock-receipts/*`, `/{id}/confirm`, `/{id}/cancel` | Tạo/sửa phiếu nhập kho (`PNyyyyMMdd0001`), xác nhận cộng kho & tính giá vốn bình quân |
+| `GET` | `/api/v1/inventory-movements/*`, `/api/v1/inventory/{id}/movements` | Sổ cái lịch sử biến động tồn kho bất biến (audit trail) |
 
 ---
 

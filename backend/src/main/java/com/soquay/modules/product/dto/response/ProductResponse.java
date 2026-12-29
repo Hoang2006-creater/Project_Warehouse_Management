@@ -17,6 +17,7 @@ public record ProductResponse(
         String description,
         String imageUrl,
         BigDecimal sellingPrice,
+        BigDecimal minimumStock,
         String productType,
         String status,
         Instant createdAt,

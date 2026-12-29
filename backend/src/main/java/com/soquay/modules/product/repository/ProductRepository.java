@@ -2,12 +2,14 @@ package com.soquay.modules.product.repository;
 
 import com.soquay.modules.product.entity.Product;
 import com.soquay.modules.product.enums.ProductStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.lang.NonNull;
@@ -31,6 +33,21 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
             WHERE p.id = :id AND p.deletedAt IS NULL
             """)
     Optional<Product> findByIdAndDeletedAtIsNullWithRelations(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Product p JOIN FETCH p.unit WHERE p.id = :id AND p.deletedAt IS NULL")
+    Optional<Product> findByIdForUpdate(@Param("id") Long id);
+
+    @Query("""
+            SELECT p FROM Product p
+            JOIN FETCH p.unit
+            LEFT JOIN FETCH p.category
+            WHERE p.store.id = :storeId
+              AND p.deletedAt IS NULL
+              AND p.productType = com.soquay.modules.product.enums.ProductType.DIRECT_SALE
+            ORDER BY p.id ASC
+            """)
+    List<Product> findAllDirectSaleByStoreWithRelations(@Param("storeId") Long storeId);
 
     @Query("""
             SELECT p FROM Product p
