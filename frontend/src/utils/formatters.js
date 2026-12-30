@@ -1,9 +1,13 @@
 import {
+  BANK_TX_MATCH_STATUS,
   CATALOG_STATUS,
   INVENTORY_ITEM_TYPES,
   MOVEMENT_TYPES,
+  ORDER_PAYMENT_METHODS,
+  ORDER_SOURCES,
   PAYMENT_METHODS,
   PRODUCT_TYPES,
+  STOCK_ISSUE_TYPES,
   STOCK_LEVEL_STATUS,
   STOCK_RECEIPT_STATUS,
   USER_ROLES,
@@ -180,8 +184,51 @@ export function formatPaymentMethodLabel(method) {
       return 'Chuyển khoản';
     case PAYMENT_METHODS.SUPPLIER_DEBT:
       return 'Công nợ NCC';
+    case ORDER_PAYMENT_METHODS.COMMON_QR:
+      return 'QR chung';
     default:
       return method || 'Tiền mặt';
+  }
+}
+
+export function formatOrderSourceLabel(source) {
+  switch (source) {
+    case ORDER_SOURCES.POS:
+      return 'Quầy POS';
+    case ORDER_SOURCES.COMMON_QR:
+      return 'Đối soát QR chung';
+    default:
+      return source || '';
+  }
+}
+
+export function formatStockIssueTypeLabel(type) {
+  switch (type) {
+    case STOCK_ISSUE_TYPES.MANUAL_OUT:
+      return 'Xuất kho thủ công';
+    case STOCK_ISSUE_TYPES.DAMAGED:
+      return 'Hư hỏng / Hao hụt';
+    case STOCK_ISSUE_TYPES.EXPIRED:
+      return 'Hết hạn sử dụng';
+    case STOCK_ISSUE_TYPES.INTERNAL_USE:
+      return 'Sử dụng nội bộ';
+    default:
+      return type || '';
+  }
+}
+
+export function formatBankTxStatusLabel(status) {
+  switch (status) {
+    case BANK_TX_MATCH_STATUS.PENDING:
+      return 'Chờ xác nhận';
+    case BANK_TX_MATCH_STATUS.AUTO_MATCHED:
+      return 'Đã khớp tự động';
+    case BANK_TX_MATCH_STATUS.CONFIRMED:
+      return 'Đã xác nhận';
+    case BANK_TX_MATCH_STATUS.IGNORED:
+      return 'Đã bỏ qua';
+    default:
+      return status || '';
   }
 }
 

@@ -8,6 +8,8 @@ import { useAuthStore } from '@/features/auth/store/authStore';
 import { ingredientApi } from '@/features/ingredients/api/ingredientApi';
 import { inventoryApi } from '@/features/inventory/api/inventoryApi';
 import { onboardingApi } from '@/features/onboarding/api/onboardingApi';
+import { paymentApi } from '@/features/payments/api/paymentApi';
+import { orderApi } from '@/features/pos/api/orderApi';
 import { productApi } from '@/features/products/api/productApi';
 import { unitApi } from '@/features/products/api/unitApi';
 import { AppRouter } from '@/routes/AppRouter';
@@ -85,6 +87,23 @@ vi.mock('@/features/inventory/api/inventoryApi', () => ({
     listUnitConversions: vi.fn(),
     upsertUnitConversion: vi.fn(),
     deleteUnitConversion: vi.fn(),
+  },
+}));
+
+vi.mock('@/features/pos/api/orderApi', () => ({
+  orderApi: { list: vi.fn(), getById: vi.fn(), getSummary: vi.fn(), create: vi.fn() },
+}));
+
+vi.mock('@/features/payments/api/paymentApi', () => ({
+  paymentApi: {
+    getQrConfig: vi.fn(),
+    upsertQrConfig: vi.fn(),
+    listTransactions: vi.fn(),
+    simulateTransaction: vi.fn(),
+    getSuggestions: vi.fn(),
+    matchAmount: vi.fn(),
+    confirmTransaction: vi.fn(),
+    ignoreTransaction: vi.fn(),
   },
 }));
 
@@ -186,6 +205,14 @@ describe('Sổ Quầy T04 — Ingredients, Inventory Overview, Stock Receipts & 
     vi.mocked(inventoryApi.listUnitConversions).mockResolvedValue({
       success: true,
       data: [],
+    });
+    vi.mocked(orderApi.getSummary).mockResolvedValue({
+      success: true,
+      data: { todayOrderCount: 0, todayRevenue: 0, todayCost: 0, todayGrossProfit: 0, totalOrderCount: 0, totalRevenue: 0, totalGrossProfit: 0 },
+    });
+    vi.mocked(paymentApi.listTransactions).mockResolvedValue({
+      success: true,
+      data: { page: { items: [] }, pendingCount: 0, confirmedCount: 0, ignoredCount: 0 },
     });
   });
 

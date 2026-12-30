@@ -13,7 +13,7 @@ flowchart LR
     Browser -->|"HTTP/HTTPS SPA + /api/*"| Nginx
     Nginx -->|"Static React JSX Bundle"| Browser
     Nginx -->|"Reverse Proxy /api/*"| Backend
-    Backend -->|"JPA + Flyway (V1..V9) JDBC"| MySQL
+    Backend -->|"JPA + Flyway (V1..V13) JDBC"| MySQL
 ```
 
 ## 2. Backend — Modular Monolith + Layered Architecture
@@ -31,7 +31,11 @@ Base package: `com.soquay`
 - `modules/ingredient/`: Quản lý nguyên liệu theo cửa hàng (CRUD, soft delete chặn khi còn tồn > 0, khóa đổi đơn vị gốc khi đã có lịch sử nhập kho, lọc/phân trang kèm tồn kho & giá vốn hiện tại).
 - `modules/inventory/`: Tổng quan tồn kho hợp nhất (Nguyên liệu + Sản phẩm `DIRECT_SALE`), KPI tổng giá trị tồn, cảnh báo ngưỡng tối thiểu (`IN_STOCK` / `LOW_STOCK` / `OUT_OF_STOCK`), `AverageCostService` (tính giá vốn bình quân gia quyền `BigDecimal`) và `UnitConversionService` (`kg↔g`, `lạng↔g`, `lít↔ml`).
 - `modules/stockreceipt/`: Quản lý phiếu nhập kho (`DRAFT` / `CONFIRMED` / `CANCELLED`), tính lại thành tiền & tổng tiền tại Backend, xác nhận giao dịch nguyên tử `@Transactional` với khóa `PESSIMISTIC_WRITE` theo thứ tự xác định (chống double-confirm, lost update & deadlock).
-- `modules/inventorymovement/`: Sổ cái biến động tồn kho bất biến (`STOCK_IN`), tự động ghi nhận khi xác nhận phiếu nhập, hỗ trợ lọc theo mặt hàng, phiếu, khoảng ngày và phân trang.
+- `modules/inventorymovement/`: Sổ cái biến động tồn kho bất biến (`STOCK_IN`, `STOCK_OUT`, `SALE`), hỗ trợ lọc theo mặt hàng, phiếu, khoảng ngày và phân trang.
+- `modules/recipe/`: Công thức định lượng nguyên liệu (`ProductRecipe`, `RecipeService`, `RecipeController`) tính tự động COGS & biên lãi gộp cho sản phẩm `MADE_TO_ORDER` (T05).
+- `modules/stockissue/`: Phiếu xuất kho thủ công/hao hụt (`PX...`) trừ tồn nguyên tử qua `StockDeductionService` (T05).
+- `modules/order/`: Bán hàng tại quầy POS (`DH...`), đóng băng `selling_price_snapshot` & `unit_cost_snapshot`, trừ tồn kho (`DIRECT_SALE` & nguyên liệu theo công thức `MADE_TO_ORDER`) và thống kê doanh thu/lãi gộp (T08).
+- `modules/payment/`: Cấu hình VietQR chung (`store_payment_configs`), giao dịch giả lập (`bank_transactions` — T06), bộ giải tìm tổ hợp khớp số tiền (`CombinationMatcherService` — T07) và xác nhận giao dịch tạo đơn + trừ kho nguyên tử.
 
 ## 3. Frontend — Feature-based React JSX Architecture
 - `src/features/auth/`: Login/Register (Email + Google Identity Services Singleton `googleIdentityService.js`), Zustand `authStore` với `sessionEpoch` chống race-condition khi logout.

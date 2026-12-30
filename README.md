@@ -2,7 +2,7 @@
 
 Hệ thống quản lý bán hàng, quản lý kho, tích hợp thanh toán QR ngân hàng (SePay) và phân tích kinh doanh bằng AI dành cho hộ kinh doanh nhỏ lẻ.
 
-> **Phạm vi hiện tại (T01 + T02 + T03 + T04):** Monorepo tách riêng `backend/`, `frontend/`, `database/`, Authentication (Email/Password + Google Identity Services OAuth 2.0 + JWT + HttpOnly Refresh Token Rotation), thiết lập cửa hàng 3 bước (Onboarding), quản lý danh mục & sản phẩm bảng giá, **quản lý nguyên liệu, tồn kho, phiếu nhập kho (DRAFT/CONFIRMED/CANCELLED), quy đổi đơn vị (kg↔g, lạng↔g, lít↔ml), tính giá vốn bình quân gia quyền liên hoàn (`BigDecimal`) và lịch sử biến động kho** theo thiết kế Google Stitch.
+> **Phạm vi hiện tại (T01 – T08):** Monorepo tách riêng `backend/`, `frontend/`, `database/`, Authentication (Email/Password + Google OAuth 2.0 + JWT + Refresh Token Rotation), thiết lập cửa hàng 3 bước, quản lý danh mục & sản phẩm bảng giá, nguyên liệu, nhập kho & giá vốn bình quân (`BigDecimal`), **công thức định lượng & xuất kho (T05)**, **QR chung VietQR & giao dịch giả lập (T06)**, **tìm tổ hợp khớp số tiền & xác nhận trừ kho (T07)**, và **bán hàng tại quầy POS, giỏ hàng, đơn hàng lưu snapshot giá bán/giá vốn (T08)** theo thiết kế Google Stitch.
 
 ---
 
@@ -105,7 +105,7 @@ Copy-Item .env.example .env
 > - Không đưa `JWT_SECRET` hoặc bất kỳ secret nào vào Frontend.
 > - Trên môi trường HTTPS production, đặt `COOKIE_SECURE=true`.
 
----
+---    
 
 ## 5. Hướng dẫn chạy toàn bộ dự án bằng Docker Compose (Khuyến nghị)
 
@@ -207,6 +207,10 @@ Truy cập http://localhost:5173 (Vite tự động proxy `/api` tới `http://l
 | `GET` | `/api/v1/inventory/*`, `/summary`, `/low-stock` | Tổng quan tồn kho, KPI tổng giá trị tồn & cảnh báo sắp hết/hết hàng |
 | `GET/POST/PUT` | `/api/v1/stock-receipts/*`, `/{id}/confirm`, `/{id}/cancel` | Tạo/sửa phiếu nhập kho (`PNyyyyMMdd0001`), xác nhận cộng kho & tính giá vốn bình quân |
 | `GET` | `/api/v1/inventory-movements/*`, `/api/v1/inventory/{id}/movements` | Sổ cái lịch sử biến động tồn kho bất biến (audit trail) |
+| `GET/PUT/DELETE` | `/api/v1/recipes`, `/api/v1/recipes/product/{productId}` | Thiết lập công thức & định lượng nguyên liệu (T05) |
+| `GET/POST` | `/api/v1/stock-issues/*`, `/{id}/confirm`, `/{id}/cancel` | Phiếu xuất kho thủ công / hao hụt / nội bộ (`PX...`) (T05) |
+| `GET/PUT/POST` | `/api/v1/payments/qr-config`, `/transactions/simulate`, `/{id}/suggestions`, `/{id}/confirm` | Cấu hình QR chung, giao dịch giả lập, tìm tổ hợp & xác nhận trừ kho (T06–T07) |
+| `GET/POST` | `/api/v1/orders`, `/api/v1/orders/{id}`, `/api/v1/orders/summary` | POS bán hàng tại quầy, đơn hàng lưu snapshot giá bán/giá vốn & doanh thu (T08) |
 
 ---
 

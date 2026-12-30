@@ -37,6 +37,27 @@ public class CodeSequenceService {
         return String.format("PN%s%04d", datePart, next);
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    public String nextStockIssueCode(Long storeId) {
+        String datePart = LocalDate.now(VIETNAM_ZONE).format(RECEIPT_DATE_FMT);
+        long next = incrementSequence(storeId, "ISSUE_" + datePart);
+        return String.format("PX%s%04d", datePart, next);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public String nextOrderCode(Long storeId) {
+        String datePart = LocalDate.now(VIETNAM_ZONE).format(RECEIPT_DATE_FMT);
+        long next = incrementSequence(storeId, "ORDER_" + datePart);
+        return String.format("DH%s%04d", datePart, next);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public String nextBankTransactionCode(Long storeId) {
+        String datePart = LocalDate.now(VIETNAM_ZONE).format(RECEIPT_DATE_FMT);
+        long next = incrementSequence(storeId, "BANKTX_" + datePart);
+        return String.format("GD%s%04d", datePart, next);
+    }
+
     private long incrementSequence(Long storeId, String seqKey) {
         CodeSequence sequence = codeSequenceRepository.findByStoreIdAndSeqKeyForUpdate(storeId, seqKey)
                 .orElseGet(() -> codeSequenceRepository.saveAndFlush(

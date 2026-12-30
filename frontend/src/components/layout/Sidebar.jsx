@@ -3,9 +3,9 @@ import {
   BarChart3,
   Bean,
   Boxes,
+  ChefHat,
   ChevronsUpDown,
   Coffee,
-  CreditCard,
   FolderTree,
   HelpCircle,
   History,
@@ -13,8 +13,10 @@ import {
   LayoutDashboard,
   LogOut,
   MonitorSmartphone,
+  PackageMinus,
   PanelLeftClose,
   PanelLeftOpen,
+  QrCode,
   ReceiptText,
   Settings,
   Sparkles,
@@ -37,11 +39,11 @@ import { formatRoleLabel, getInitials } from '@/utils/formatters';
 
 const NAV_GROUPS = [
   {
-    title: 'Tổng quan',
+    title: 'Tổng quan & Bán hàng',
     items: [
       { label: 'Tổng quan', icon: LayoutDashboard, path: AUTH_ROUTES.DASHBOARD },
-      { label: 'Bán hàng tại quầy', icon: MonitorSmartphone },
-      { label: 'Đơn hàng', icon: ReceiptText },
+      { label: 'Bán hàng tại quầy', icon: MonitorSmartphone, path: AUTH_ROUTES.POS },
+      { label: 'Đơn hàng', icon: ReceiptText, path: AUTH_ROUTES.ORDERS },
     ],
   },
   {
@@ -50,16 +52,18 @@ const NAV_GROUPS = [
       { label: 'Sản phẩm', icon: Coffee, path: AUTH_ROUTES.PRODUCTS },
       { label: 'Danh mục', icon: FolderTree, path: AUTH_ROUTES.CATEGORIES },
       { label: 'Nguyên liệu', icon: Bean, path: AUTH_ROUTES.INGREDIENTS },
+      { label: 'Công thức món', icon: ChefHat, path: AUTH_ROUTES.RECIPES },
       { label: 'Quản lý kho', icon: Boxes, path: AUTH_ROUTES.INVENTORY, exact: true },
       { label: 'Nhập kho', icon: Truck, path: AUTH_ROUTES.STOCK_RECEIPTS },
+      { label: 'Xuất kho', icon: PackageMinus, path: AUTH_ROUTES.STOCK_ISSUES },
       { label: 'Lịch sử kho', icon: History, path: AUTH_ROUTES.INVENTORY_HISTORY },
     ],
   },
   {
     title: 'Tài chính',
     items: [
-      { label: 'Giao dịch ngân hàng', icon: Landmark },
-      { label: 'Quản lý thanh toán', icon: CreditCard },
+      { label: 'QR chung & Đối soát', icon: QrCode, path: AUTH_ROUTES.PAYMENTS_QR },
+      { label: 'Giao dịch ngân hàng', icon: Landmark, path: AUTH_ROUTES.PAYMENTS_QR },
       { label: 'Chi phí', icon: Wallet },
       { label: 'Báo cáo doanh thu', icon: BarChart3 },
     ],

@@ -16,7 +16,10 @@ database/
 │   ├── V7__create_inventory_tables.sql           # Bảng inventories (single source of truth tồn & giá vốn)
 │   ├── V8__create_stock_receipts.sql             # Bảng stock_receipts & stock_receipt_items (snapshot)
 │   ├── V9__create_inventory_movements.sql        # Bảng inventory_movements (sổ cái biến động bất biến)
-│   └── V10__enhance_stock_receipts_and_unit_conversions.sql # Chiết khấu, thanh toán, idempotency & unit_conversions
+│   ├── V10__enhance_stock_receipts_and_unit_conversions.sql # Chiết khấu, thanh toán, idempotency & unit_conversions
+│   ├── V11__create_recipes_and_stock_issues.sql             # Bảng product_recipes, stock_issues, stock_issue_items (T05)
+│   ├── V12__create_orders_tables.sql                        # Bảng orders, order_items snapshot giá bán & giá vốn (T08)
+│   └── V13__create_bank_qr_and_transactions.sql             # Bảng store_payment_configs, bank_transactions (T06 & T07)
 ├── seeds/                                    # Dữ liệu mẫu phát triển (chạy thủ công, KHÔNG auto-run)
 │   └── dev_sample_users.sql
 ├── queries/                                  # Câu truy vấn kiểm tra & vận hành
@@ -40,7 +43,7 @@ docker compose up -d mysql
 - **Host:** `127.0.0.1` · **Port:** `3309` · **Schema:** `so_quay` · **User/Pass:** theo `.env`.
 
 ## 4. Quy tắc an toàn dữ liệu & Tạo Migration mới
-- Tạo file mới theo chuẩn `V<version>__<mo_ta>.sql` (ví dụ `V11__...sql`).
-- **Tuyệt đối không sửa** migration `V1`–`V10` đã áp dụng (giữ nguyên Flyway checksum).
+- Tạo file mới theo chuẩn `V<version>__<mo_ta>.sql` (ví dụ `V14__...sql`).
+- **Tuyệt đối không sửa** migration `V1`–`V13` đã áp dụng (giữ nguyên Flyway checksum).
 - Không chạy `docker compose down -v`, `docker system prune --volumes` hay `flyway clean`.
 - Xem sơ đồ bảng chi tiết tại [diagrams/erd.md](diagrams/erd.md).

@@ -83,4 +83,29 @@ export const inventoryApi = {
     const res = await axiosClient.delete(`/v1/inventory/unit-conversions/${conversionId}`);
     return res.data;
   },
+
+  async listStockIssues(params = {}) {
+    const res = await axiosClient.get('/v1/stock-issues', { params: stripEmpty(params) });
+    return res.data;
+  },
+
+  async getStockIssueById(id) {
+    const res = await axiosClient.get(`/v1/stock-issues/${id}`);
+    return res.data;
+  },
+
+  async createStockIssue(payload) {
+    const res = await axiosClient.post('/v1/stock-issues', payload);
+    return res.data;
+  },
+
+  async confirmStockIssue(id) {
+    const res = await axiosClient.post(`/v1/stock-issues/${id}/confirm`, {});
+    return res.data;
+  },
+
+  async cancelStockIssue(id) {
+    const res = await axiosClient.post(`/v1/stock-issues/${id}/cancel`, {});
+    return res.data;
+  },
 };

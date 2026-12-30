@@ -194,6 +194,14 @@ export function InventoryHistoryPage() {
                           >
                             {m.referenceCode}
                           </button>
+                        ) : m.referenceType === 'ORDER' && m.referenceId ? (
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/orders/${m.referenceId}`)}
+                            className="hover:underline"
+                          >
+                            {m.referenceCode}
+                          </button>
                         ) : (
                           m.referenceCode || '—'
                         )}
@@ -205,13 +213,22 @@ export function InventoryHistoryPage() {
                         </p>
                       </td>
                       <td className="px-3 py-3.5">
-                        <Badge variant="primary">{formatMovementTypeLabel(m.movementType)}</Badge>
+                        <Badge variant={Number(m.quantityChange) >= 0 ? 'primary' : 'outline'}>
+                          {formatMovementTypeLabel(m.movementType)}
+                        </Badge>
                       </td>
                       <td className="px-3 py-3.5 text-right tabular-nums text-outline">
                         {formatQuantity(m.quantityBefore)}
                       </td>
-                      <td className="px-3 py-3.5 text-right font-semibold tabular-nums text-primary">
-                        +{formatQuantity(m.quantityChange)}
+                      <td
+                        className={cn(
+                          'px-3 py-3.5 text-right font-semibold tabular-nums',
+                          Number(m.quantityChange) >= 0 ? 'text-primary' : 'text-error'
+                        )}
+                      >
+                        {Number(m.quantityChange) > 0
+                          ? `+${formatQuantity(m.quantityChange)}`
+                          : formatQuantity(m.quantityChange)}
                       </td>
                       <td className="px-3 py-3.5 text-right font-semibold tabular-nums text-on-surface">
                         {formatQuantity(m.quantityAfter)}

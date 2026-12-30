@@ -1,14 +1,15 @@
 import {
   AlertTriangle,
   ArrowRight,
+  BarChart3,
   Bean,
   Boxes,
   Calendar,
+  ChefHat,
   Clock,
   Coffee,
   FolderTree,
   History,
-  Landmark,
   LogOut,
   Mail,
   MapPin,
@@ -17,9 +18,11 @@ import {
   PackageX,
   Phone,
   Plus,
+  QrCode,
   ShieldCheck,
   Sparkles,
   Store,
+  TrendingUp,
   Truck,
   Wallet,
 } from 'lucide-react';
@@ -33,6 +36,8 @@ import { useCurrentUserQuery, useLogoutMutation } from '@/features/auth/hooks/us
 import { useAuthStore } from '@/features/auth/store/authStore';
 import { useInventorySummaryQuery, useLowStockQuery } from '@/features/inventory/hooks/useInventory';
 import { useOnboardingStatusQuery } from '@/features/onboarding/hooks/useOnboarding';
+import { useBankTransactionsQuery } from '@/features/payments/hooks/usePayments';
+import { useOrderSummaryQuery } from '@/features/pos/hooks/useOrders';
 import { AUTH_ROUTES, STOCK_LEVEL_STATUS } from '@/utils/constants';
 import {
   formatInventoryItemTypeLabel,
@@ -50,28 +55,12 @@ import {
 
 const UPCOMING_MODULES = [
   {
-    title: 'Công thức định lượng & Tự động trừ kho',
+    title: 'Quản lý Chi phí & Báo cáo tài chính nâng cao',
     description:
-      'Khai báo định lượng nguyên liệu cho sản phẩm pha chế và tự động trừ kho nguyên liệu khi bán hàng.',
-    icon: Bean,
-    badge: 'T05 · Sắp triển khai',
+      'Ghi nhận chi phí vận hành, báo cáo doanh thu – lợi nhuận ròng theo tháng/năm và xuất báo cáo.',
+    icon: BarChart3,
+    badge: 'Giai đoạn tiếp theo',
     accentClass: 'bg-tertiary-fixed/70 text-tertiary',
-  },
-  {
-    title: 'Bán hàng tại quầy (POS) & Doanh thu',
-    description:
-      'Tạo đơn nhanh, tính lãi gộp từ giá vốn bình quân thực tế và theo dõi báo cáo doanh thu, lợi nhuận.',
-    icon: MonitorSmartphone,
-    badge: 'Sắp triển khai',
-    accentClass: 'bg-primary-fixed/40 text-primary',
-  },
-  {
-    title: 'Thanh toán VietQR & Đối soát SePay',
-    description:
-      'Kết nối tài khoản ngân hàng, sinh mã QR chung hoặc QR theo đơn hàng và tự động xác nhận giao dịch tiền vào.',
-    icon: Landmark,
-    badge: 'Sắp triển khai',
-    accentClass: 'bg-primary-fixed/40 text-on-primary-fixed-variant',
   },
   {
     title: 'Trợ lý kinh doanh & Dự báo tồn kho AI',
@@ -90,6 +79,8 @@ export function DashboardPage() {
   const { data: onboardingStatus } = useOnboardingStatusQuery();
   const { data: inventorySummary, isLoading: summaryLoading } = useInventorySummaryQuery();
   const { data: lowStockItems = [], isLoading: lowStockLoading } = useLowStockQuery(5);
+  const { data: orderSummary } = useOrderSummaryQuery();
+  const { data: bankTxSummary } = useBankTransactionsQuery({ page: 0, size: 1 });
   const logoutMutation = useLogoutMutation();
 
   const user = liveUser ?? storeUser;
@@ -141,21 +132,31 @@ export function DashboardPage() {
 
             <Button
               type="button"
-              onClick={() => navigate(AUTH_ROUTES.STOCK_RECEIPTS_CREATE)}
+              onClick={() => navigate(AUTH_ROUTES.POS)}
               className="h-10 rounded-[10px]"
             >
-              <Truck className="h-4 w-4" />
-              <span>Nhập kho nhanh</span>
+              <MonitorSmartphone className="h-4 w-4" />
+              <span>Bán hàng POS</span>
             </Button>
 
             <Button
               type="button"
               variant="outline"
-              onClick={() => navigate(AUTH_ROUTES.PRODUCTS_CREATE)}
+              onClick={() => navigate(AUTH_ROUTES.PAYMENTS_QR)}
               className="h-10 rounded-[10px]"
             >
-              <Plus className="h-4 w-4" />
-              <span>Thêm sản phẩm</span>
+              <QrCode className="h-4 w-4 text-primary" />
+              <span>QR chung</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => navigate(AUTH_ROUTES.STOCK_RECEIPTS_CREATE)}
+              className="h-10 rounded-[10px]"
+            >
+              <Truck className="h-4 w-4" />
+              <span>Nhập kho nhanh</span>
             </Button>
 
             <Button
@@ -170,6 +171,63 @@ export function DashboardPage() {
             </Button>
           </div>
         </div>
+      </section>
+
+      {/* Real Sales & QR Reconciliation KPI Row (T06-T08) */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <button
+          type="button"
+          onClick={() => navigate(AUTH_ROUTES.ORDERS)}
+          className="flex flex-col justify-between rounded-2xl border border-primary/25 bg-primary-fixed/15 p-5 text-left shadow-sm transition-colors hover:border-primary"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-label-md font-medium text-on-primary-fixed-variant">
+              Doanh thu hôm nay
+            </span>
+            <MonitorSmartphone className="h-4 w-4 text-primary" />
+          </div>
+          <p className="mt-2.5 text-headline-lg font-bold tabular-nums text-primary">
+            {formatVnd(orderSummary?.todayRevenue ?? 0)}
+          </p>
+          <p className="mt-1 text-label-sm text-on-surface-variant">
+            {orderSummary?.todayOrderCount ?? 0} đơn hôm nay · Tổng {orderSummary?.totalOrderCount ?? 0}{' '}
+            đơn
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate(AUTH_ROUTES.ORDERS)}
+          className="flex flex-col justify-between rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 text-left shadow-sm transition-colors hover:border-tertiary/50"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-label-md text-on-surface-variant">Lợi nhuận gộp hôm nay</span>
+            <TrendingUp className="h-4 w-4 text-tertiary" />
+          </div>
+          <p className="mt-2.5 text-headline-lg font-bold tabular-nums text-tertiary">
+            {formatVnd(orderSummary?.todayGrossProfit ?? 0)}
+          </p>
+          <p className="mt-1 text-label-sm text-outline">
+            Giá vốn COGS: {formatVnd(orderSummary?.todayCost ?? 0)}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate(AUTH_ROUTES.PAYMENTS_QR)}
+          className="flex flex-col justify-between rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 text-left shadow-sm transition-colors hover:border-secondary/50"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-label-md text-on-surface-variant">Giao dịch QR chờ đối soát</span>
+            <QrCode className="h-4 w-4 text-secondary" />
+          </div>
+          <p className="mt-2.5 text-headline-lg font-bold tabular-nums text-secondary">
+            {bankTxSummary?.pendingCount ?? 0}
+          </p>
+          <p className="mt-1 text-label-sm text-outline">
+            Đã xác nhận: {bankTxSummary?.confirmedCount ?? 0} · Nhấn để đối soát &amp; trừ kho
+          </p>
+        </button>
       </section>
 
       {/* Real Inventory KPI Row */}
@@ -347,13 +405,13 @@ export function DashboardPage() {
 
             <button
               type="button"
-              onClick={() => navigate(AUTH_ROUTES.INGREDIENTS)}
+              onClick={() => navigate(AUTH_ROUTES.RECIPES)}
               className="flex items-center justify-between rounded-xl border border-outline-variant/60 bg-surface-bright p-4 text-left transition-colors hover:border-primary/50 hover:bg-primary-fixed/15"
             >
               <div>
                 <p className="flex items-center gap-1.5 text-label-sm text-outline">
-                  <Bean className="h-4 w-4 text-secondary" />
-                  Nguyên liệu
+                  <ChefHat className="h-4 w-4 text-secondary" />
+                  Công thức &amp; NL
                 </p>
                 <p className="mt-1 text-display-lg-mobile font-bold tabular-nums text-on-surface">
                   {inventorySummary?.ingredientCount ?? 0}

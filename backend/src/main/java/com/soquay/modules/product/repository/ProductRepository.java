@@ -51,6 +51,28 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     @Query("""
             SELECT p FROM Product p
+            JOIN FETCH p.unit
+            LEFT JOIN FETCH p.category
+            WHERE p.store.id = :storeId
+              AND p.deletedAt IS NULL
+              AND p.productType = com.soquay.modules.product.enums.ProductType.MADE_TO_ORDER
+            ORDER BY p.name ASC, p.id ASC
+            """)
+    List<Product> findAllMadeToOrderByStoreWithRelations(@Param("storeId") Long storeId);
+
+    @Query("""
+            SELECT p FROM Product p
+            JOIN FETCH p.unit
+            LEFT JOIN FETCH p.category
+            WHERE p.store.id = :storeId
+              AND p.deletedAt IS NULL
+              AND p.status = com.soquay.modules.product.enums.ProductStatus.ACTIVE
+            ORDER BY p.name ASC, p.id ASC
+            """)
+    List<Product> findAllActiveByStoreWithRelations(@Param("storeId") Long storeId);
+
+    @Query("""
+            SELECT p FROM Product p
             LEFT JOIN FETCH p.category
             JOIN FETCH p.unit
             WHERE p.store.id = :storeId

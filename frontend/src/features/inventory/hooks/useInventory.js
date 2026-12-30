@@ -178,3 +178,53 @@ export function useDeleteUnitConversionMutation() {
     },
   });
 }
+
+export function useStockIssuesQuery(params = {}) {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const isLoggingOut = useAuthStore((s) => s.isLoggingOut);
+
+  return useQuery({
+    queryKey: ['stock-issues', 'list', params],
+    queryFn: async () => {
+      const res = await inventoryApi.listStockIssues(params);
+      return res.data;
+    },
+    enabled: isAuthenticated && !isLoggingOut,
+    placeholderData: (prev) => prev,
+    staleTime: 15_000,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useCreateStockIssueMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload) => inventoryApi.createStockIssue(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['stock-issues'] });
+    },
+  });
+}
+
+export function useConfirmStockIssueMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => inventoryApi.confirmStockIssue(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['stock-issues'] });
+      queryClient.invalidateQueries({ queryKey: ['inventory'] });
+      queryClient.invalidateQueries({ queryKey: ['ingredients'] });
+      queryClient.invalidateQueries({ queryKey: ['inventory-movements'] });
+    },
+  });
+}
+
+export function useCancelStockIssueMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => inventoryApi.cancelStockIssue(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['stock-issues'] });
+    },
+  });
+}

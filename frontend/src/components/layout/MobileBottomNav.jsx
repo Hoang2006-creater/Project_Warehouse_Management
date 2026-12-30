@@ -1,4 +1,4 @@
-import { Boxes, Coffee, LayoutDashboard, MoreHorizontal, Truck } from 'lucide-react';
+import { Boxes, Coffee, LayoutDashboard, MonitorSmartphone, MoreHorizontal } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { AUTH_ROUTES } from '@/utils/constants';
@@ -11,11 +11,11 @@ export function MobileBottomNav({ onOpenMoreMenu }) {
   const isProducts =
     location.pathname.startsWith(AUTH_ROUTES.PRODUCTS) ||
     location.pathname.startsWith(AUTH_ROUTES.CATEGORIES);
+  const isPos = location.pathname.startsWith(AUTH_ROUTES.POS);
   const isInventory =
-    location.pathname === AUTH_ROUTES.INVENTORY ||
+    location.pathname.startsWith(AUTH_ROUTES.INVENTORY) ||
     location.pathname.startsWith(AUTH_ROUTES.INGREDIENTS) ||
-    location.pathname.startsWith(AUTH_ROUTES.INVENTORY_HISTORY);
-  const isReceipts = location.pathname.startsWith(AUTH_ROUTES.STOCK_RECEIPTS);
+    location.pathname.startsWith(AUTH_ROUTES.RECIPES);
 
   return (
     <nav
@@ -49,16 +49,16 @@ export function MobileBottomNav({ onOpenMoreMenu }) {
       <div className="-mt-5 flex flex-col items-center justify-end">
         <button
           type="button"
-          aria-label="Nhập kho nhanh"
-          onClick={() => navigate(AUTH_ROUTES.STOCK_RECEIPTS_CREATE)}
+          aria-label="Bán hàng POS"
+          onClick={() => navigate(AUTH_ROUTES.POS)}
           className={cn(
             'flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-on-primary shadow-md transition-transform active:scale-95',
-            isReceipts && 'ring-2 ring-primary/30'
+            isPos && 'ring-2 ring-primary/30'
           )}
         >
-          <Truck className="h-5 w-5" />
+          <MonitorSmartphone className="h-5 w-5" />
         </button>
-        <span className="mt-1 text-[11px] font-semibold text-on-surface">Nhập kho</span>
+        <span className="mt-1 text-[11px] font-semibold text-on-surface">Bán hàng</span>
       </div>
 
       <button

@@ -49,6 +49,31 @@ export const PAYMENT_METHODS = Object.freeze({
   SUPPLIER_DEBT: 'SUPPLIER_DEBT',
 });
 
+export const ORDER_PAYMENT_METHODS = Object.freeze({
+  CASH: 'CASH',
+  BANK_TRANSFER: 'BANK_TRANSFER',
+  COMMON_QR: 'COMMON_QR',
+});
+
+export const ORDER_SOURCES = Object.freeze({
+  POS: 'POS',
+  COMMON_QR: 'COMMON_QR',
+});
+
+export const STOCK_ISSUE_TYPES = Object.freeze({
+  MANUAL_OUT: 'MANUAL_OUT',
+  DAMAGED: 'DAMAGED',
+  EXPIRED: 'EXPIRED',
+  INTERNAL_USE: 'INTERNAL_USE',
+});
+
+export const BANK_TX_MATCH_STATUS = Object.freeze({
+  PENDING: 'PENDING',
+  AUTO_MATCHED: 'AUTO_MATCHED',
+  CONFIRMED: 'CONFIRMED',
+  IGNORED: 'IGNORED',
+});
+
 export const MOVEMENT_TYPES = Object.freeze({
   STOCK_IN: 'STOCK_IN',
   STOCK_OUT: 'STOCK_OUT',
@@ -77,6 +102,13 @@ export const AUTH_ROUTES = Object.freeze({
   STOCK_RECEIPTS_EDIT: '/inventory/receipts/:id/edit',
   INVENTORY_HISTORY: '/inventory/history',
   INVENTORY_MOVEMENTS: '/inventory/movements',
+  RECIPES: '/recipes',
+  STOCK_ISSUES: '/inventory/issues',
+  STOCK_ISSUES_CREATE: '/inventory/issues/create',
+  POS: '/pos',
+  ORDERS: '/orders',
+  ORDERS_DETAIL: '/orders/:id',
+  PAYMENTS_QR: '/payments/qr',
   FORBIDDEN: '/403',
 });
 

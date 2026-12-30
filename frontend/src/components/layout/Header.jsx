@@ -7,11 +7,15 @@ import { AUTH_ROUTES, SUPPORT_HOTLINE } from '@/utils/constants';
 import { UserDropdown } from './UserDropdown';
 
 function resolvePageTitle(pathname) {
+  if (pathname === AUTH_ROUTES.POS) return 'Bán hàng tại quầy (POS)';
+  if (pathname === AUTH_ROUTES.ORDERS) return 'Danh sách đơn hàng';
+  if (pathname.startsWith('/orders/')) return 'Chi tiết đơn hàng';
   if (pathname === AUTH_ROUTES.PRODUCTS) return 'Quản lý sản phẩm';
   if (pathname === AUTH_ROUTES.PRODUCTS_CREATE) return 'Thêm sản phẩm';
   if (pathname.startsWith('/products/') && pathname.endsWith('/edit')) return 'Chỉnh sửa sản phẩm';
   if (pathname === AUTH_ROUTES.CATEGORIES) return 'Quản lý danh mục';
   if (pathname === AUTH_ROUTES.INGREDIENTS) return 'Quản lý nguyên liệu';
+  if (pathname === AUTH_ROUTES.RECIPES) return 'Công thức & Định lượng món';
   if (pathname === AUTH_ROUTES.INVENTORY) return 'Tổng quan tồn kho';
   if (pathname === AUTH_ROUTES.STOCK_RECEIPTS) return 'Phiếu nhập kho';
   if (pathname === AUTH_ROUTES.STOCK_RECEIPTS_CREATE) return 'Tạo phiếu nhập kho';
@@ -19,9 +23,12 @@ function resolvePageTitle(pathname) {
     return 'Chỉnh sửa phiếu nhập';
   }
   if (pathname.startsWith('/inventory/receipts/')) return 'Chi tiết phiếu nhập';
+  if (pathname === AUTH_ROUTES.STOCK_ISSUES) return 'Phiếu xuất kho';
+  if (pathname === AUTH_ROUTES.STOCK_ISSUES_CREATE) return 'Tạo phiếu xuất kho';
   if (pathname === AUTH_ROUTES.INVENTORY_HISTORY || pathname === AUTH_ROUTES.INVENTORY_MOVEMENTS) {
     return 'Lịch sử biến động kho';
   }
+  if (pathname === AUTH_ROUTES.PAYMENTS_QR) return 'QR chung & Đối soát giao dịch';
   return 'Tổng quan';
 }
 
